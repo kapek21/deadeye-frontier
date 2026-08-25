@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 40 40" class="h-9 w-9 drop-shadow-[0_2px_0_rgba(0,0,0,0.6)]" data-tsd-source="/src/routes/index.tsx:376:5" xmlns="http://www.w3.org/2000/svg"><polygon points="20,2 25,15 39,15 27.5,23 32,37 20,29 8,37 12.5,23 1,15 15,15" fill="var(--brass)" stroke="var(--gunmetal)" stroke-width="1.5" stroke-linejoin="round" data-tsd-source="/src/routes/index.tsx:377:7"/><circle cx="20" cy="20" r="3" fill="var(--gunmetal)" data-tsd-source="/src/routes/index.tsx:384:7"/></svg>

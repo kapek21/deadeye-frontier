@@ -1,0 +1,3 @@
+# Large source zips — keep out of Vercel uploads
+*.zip
+deadeye_frontier_*.zip

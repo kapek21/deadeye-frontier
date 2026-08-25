@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none" stroke-linecap="round" stroke-linejoin="round" class="h-full w-full" preserveAspectRatio="xMidYMid meet" data-tsd-source="/src/routes/index.tsx:333:9"><defs><radialGradient id="vgn" cx="50%" cy="50%" r="55%"><stop offset="45%" stop-color="#000" stop-opacity="0"/><stop offset="70%" stop-color="#000" stop-opacity="0.85"/><stop offset="100%" stop-color="#000" stop-opacity="1"/></radialGradient></defs><rect width="400" height="300" fill="url(#vgn)"/></svg>
