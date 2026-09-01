@@ -11,6 +11,10 @@ import './App.css';
 
 type Screen = 'menu' | 'play' | 'results';
 
+function studioCoverActive(): boolean {
+  return new URLSearchParams(window.location.search).has('studioCover');
+}
+
 export default function App() {
   const platform = getPlatform();
   const [playMode, setPlayMode] = useState<PlayMode>(() => detectPlayMode(platform.embedded));
@@ -19,13 +23,9 @@ export default function App() {
   const [results, setResults] = useState<ScoreBreakdown | null>(null);
   const [failed, setFailed] = useState<string | undefined>();
   const [showTutorial, setShowTutorial] = useState(
-    !platform.embedded && !gameRuntime.progression.state.tutorialSeen,
+    !platform.embedded && !studioCoverActive() && !gameRuntime.progression.state.tutorialSeen,
   );
   const [waitingHost, setWaitingHost] = useState(platform.embedded);
-
-  useEffect(() => {
-    setPlayMode(detectPlayMode(platform.embedded));
-  }, [platform.embedded]);
 
   const onPlay = useCallback((m: MissionConfig) => {
     getPlatform().resetRound();
@@ -56,6 +56,24 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    setPlayMode(detectPlayMode(platform.embedded));
+  }, [platform.embedded]);
+
+  useEffect(() => {
+    if (studioCoverActive()) startTournament();
+  }, [startTournament]);
+
+  useEffect(() => {
+    const p = getPlatform();
+    void p
+      .ready()
+      .then(() => {
+        if (p.mode === 'bos') startTournament();
+      })
+      .catch(() => undefined);
+  }, [startTournament]);
+
+  useEffect(() => {
     const p = getPlatform();
     if (!p.embedded) return;
     p.setCommandHandler((cmd) => {
@@ -71,6 +89,24 @@ export default function App() {
     return () => p.setCommandHandler(null);
   }, [startTournament]);
 
+  useEffect(() => {
+    const sync = (): void => {
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      document.documentElement.style.setProperty('--app-h', `${Math.round(vh)}px`);
+    };
+    sync();
+    window.addEventListener('resize', sync);
+    window.addEventListener('orientationchange', sync);
+    window.visualViewport?.addEventListener('resize', sync);
+    window.visualViewport?.addEventListener('scroll', sync);
+    return () => {
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('orientationchange', sync);
+      window.visualViewport?.removeEventListener('resize', sync);
+      window.visualViewport?.removeEventListener('scroll', sync);
+    };
+  }, []);
+
   return (
     <div className="app-root">
       {screen === 'menu' && (
@@ -78,10 +114,16 @@ export default function App() {
           {waitingHost ? (
             <div className="host-wait">
               <h1>Deadeye Frontier</h1>
-              <p>Gotowy — czekam na ROUND_START ze Studio…</p>
-              <button type="button" className="btn-primary" onClick={startTournament}>
-                Start lokalny (test)
-              </button>
+              <p>
+                {platform.mode === 'bos'
+                  ? 'Autoryzacja sesji…'
+                  : 'Gotowy — czekam na ROUND_START ze Studio…'}
+              </p>
+              {platform.mode !== 'bos' && (
+                <button type="button" className="btn-primary" onClick={startTournament}>
+                  Start lokalny (test)
+                </button>
+              )}
             </div>
           ) : (
             <MainMenu playMode={playMode} onPlay={onPlay} onTournament={startTournament} />
@@ -95,6 +137,7 @@ export default function App() {
             results={results}
             failed={failed}
             missionName={mission.name}
+            lockReplay={platform.mode === 'bos'}
             onAgain={() => onPlay(mission)}
             onMenu={() => {
               setScreen('menu');

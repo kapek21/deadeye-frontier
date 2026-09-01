@@ -27,6 +27,8 @@ body,
   margin: 0;
   min-height: 100%;
   height: 100%;
+  height: var(--app-h, 100dvh);
+  overflow: hidden;
 }
 
 body {
@@ -100,7 +102,8 @@ button {
 .menu-shell {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 48px 24px 72px;
+  padding: max(48px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px))
+    max(72px, calc(env(safe-area-inset-bottom, 0px) + 24px)) max(24px, env(safe-area-inset-left, 0px));
 }
 
 .hero-brand {
@@ -269,9 +272,12 @@ button {
 
 .results-overlay {
   min-height: 100%;
+  height: 100%;
+  overflow: auto;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px))
+    max(24px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   background:
     radial-gradient(circle at 50% 20%, rgba(196, 163, 90, 0.15), transparent 40%),
     rgba(10, 12, 18, 0.88);
@@ -554,7 +560,7 @@ button {
 
 .mission-banner {
   position: absolute;
-  top: 12px;
+  top: max(12px, env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
@@ -566,6 +572,8 @@ button {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   pointer-events: none;
+  max-width: min(92vw, 28rem);
+  text-align: center;
 }
 
 .touch-controls {
@@ -579,27 +587,29 @@ button {
 .touch-left,
 .touch-right {
   position: absolute;
-  bottom: 18px;
+  bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 10px));
   display: flex;
   gap: 10px;
   pointer-events: auto;
 }
 
 .touch-left {
-  left: 14px;
+  left: max(14px, env(safe-area-inset-left, 0px));
 }
 
 .touch-right {
-  right: 14px;
+  right: max(14px, env(safe-area-inset-right, 0px));
 }
 
 .touch-btn {
   min-width: 64px;
   min-height: 64px;
+  padding: 4px;
   border-radius: 8px;
   border: 1px solid rgba(196, 163, 90, 0.55);
   background: rgba(26, 34, 51, 0.75);
   color: var(--powder);
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   touch-action: manipulation;
@@ -630,17 +640,50 @@ button {
   text-transform: uppercase;
 }
 
-@media (max-width: 900px), (pointer: coarse) {
+.hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
   .touch-controls {
     display: block;
   }
 
+  .game-host {
+    height: calc(100% - 104px);
+  }
+
   .menu-shell {
-    padding: 28px 16px 100px;
+    padding: max(28px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+      max(100px, calc(env(safe-area-inset-bottom, 0px) + 28px)) max(16px, env(safe-area-inset-left, 0px));
   }
 
   .hero-brand h1 {
     font-size: clamp(2.2rem, 10vw, 3.4rem);
+  }
+
+  .hint-desktop {
+    display: none;
+  }
+
+  .hint-touch {
+    display: inline;
+  }
+}
+
+@media (max-height: 500px) {
+  .wanted-inner {
+    padding: 10px 16px;
+  }
+
+  .wanted-poster .score-hero {
+    font-size: 2rem;
+    margin: 4px 0 0;
+  }
+
+  .rank-badge {
+    width: 36px;
+    height: 36px;
   }
 }
 

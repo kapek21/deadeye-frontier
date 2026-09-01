@@ -103,6 +103,7 @@ export class ShooterAdvanceMode {
     this.app.stage.addChild(this.vfx.root);
     this.app.stage.addChild(this.crosshair);
     this.app.stage.addChild(this.hud.root);
+    this.hud.resize(w, h);
 
     this.health.reset(this.hero.id === 'flint' ? 4 : 3);
     this.elapsed = 0;
@@ -149,6 +150,7 @@ export class ShooterAdvanceMode {
   }
 
   private tick = (): void => {
+    this.hud.resize(this.app.screen.width, this.app.screen.height);
     if (!this.running || !this.loop.sm.isActive) {
       this.syncHud();
       return;

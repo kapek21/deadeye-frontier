@@ -163,9 +163,11 @@ export function MainMenu({ playMode, onPlay, onTournament }: Props) {
               ))}
             </ul>
             <p className="hint">
-              Desktop: mouse aim · hold LMB → zoom → release to fire · or hold Space/RMB + click · R reload · E power
-              <br />
-              Phone: drag to aim · FIRE / SCOPE buttons
+              <span className="hint-desktop">
+                Desktop: mouse aim · hold LMB → zoom → release to fire · or hold Space/RMB + click · R
+                reload · E power
+              </span>
+              <span className="hint-touch">Phone: drag to aim · AIM / FIRE / RELOAD / POWER</span>
             </p>
           </div>
         </div>

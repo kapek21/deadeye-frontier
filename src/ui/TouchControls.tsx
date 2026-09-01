@@ -63,8 +63,9 @@ export function TouchControls({ advance }: Props) {
             e.preventDefault();
             touchBridge.reloadQueued = true;
           }}
+          aria-label="Reload"
         >
-          R
+          RELOAD
         </button>
         <button
           type="button"
@@ -73,8 +74,9 @@ export function TouchControls({ advance }: Props) {
             e.preventDefault();
             touchBridge.powerQueued = true;
           }}
+          aria-label="Power"
         >
-          E
+          POWER
         </button>
         <button
           type="button"
