@@ -13,11 +13,12 @@ interface Props {
   results: ScoreBreakdown;
   failed?: string;
   missionName: string;
+  lockReplay?: boolean;
   onAgain: () => void;
   onMenu: () => void;
 }
 
-export function EndMissionResults({ results, failed, missionName, onAgain, onMenu }: Props) {
+export function EndMissionResults({ results, failed, missionName, lockReplay, onAgain, onMenu }: Props) {
   const badge = RANK_BADGE[results.rank];
 
   return (
@@ -76,14 +77,18 @@ export function EndMissionResults({ results, failed, missionName, onAgain, onMen
             <span>{results.noDamage ? 'No damage' : `Dmg ${results.damageTaken}`}</span>
           </div>
 
-          <div className="actions">
-            <button type="button" className="btn primary" onClick={onAgain}>
-              Ride again
-            </button>
-            <button type="button" className="btn" onClick={onMenu}>
-              Contracts
-            </button>
-          </div>
+          {lockReplay ? (
+            <p className="fail-reason">Czekaj na platformę. Ta próba jest zakończona.</p>
+          ) : (
+            <div className="actions">
+              <button type="button" className="btn primary" onClick={onAgain}>
+                Ride again
+              </button>
+              <button type="button" className="btn" onClick={onMenu}>
+                Contracts
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

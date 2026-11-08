@@ -29,6 +29,7 @@ body,
   height: 100%;
   height: var(--app-h, 100dvh);
   overflow: hidden;
+  touch-action: manipulation;
 }
 
 body {

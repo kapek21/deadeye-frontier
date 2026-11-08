@@ -56,6 +56,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    document.getElementById('boot-overlay')?.classList.add('hidden');
+  }, []);
+
+  useEffect(() => {
     setPlayMode(detectPlayMode(platform.embedded));
   }, [platform.embedded]);
 
@@ -120,7 +124,7 @@ export default function App() {
                   : 'Gotowy — czekam na ROUND_START ze Studio…'}
               </p>
               {platform.mode !== 'bos' && (
-                <button type="button" className="btn-primary" onClick={startTournament}>
+                <button type="button" className="btn-primary" onPointerDown={startTournament} onClick={startTournament}>
                   Start lokalny (test)
                 </button>
               )}

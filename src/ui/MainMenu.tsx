@@ -51,7 +51,7 @@ export function MainMenu({ playMode, onPlay, onTournament }: Props) {
           Black Star Bureau exams — shoot the xeno, spare the settler. Climb the Frontier Score.
         </p>
         <div className="menu-actions">
-          <button type="button" className="btn primary" onClick={() => { audio.ui(); onTournament(); }}>
+          <button type="button" className="btn primary" onPointerDown={() => { audio.ui(); onTournament(); }} onClick={() => { audio.ui(); onTournament(); }}>
             Tryb turniejowy (MF)
           </button>
           {playMode === 'casual' && (
