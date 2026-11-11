@@ -2,7 +2,7 @@ import { Graphics, Container, Sprite } from 'pixi.js';
 import type { EnemyArchetype } from '../types/game';
 import { ENEMIES } from '../data/enemies';
 import { BIOMES } from '../data/meta';
-import { getRangeHall, isRangeHall } from '../environment/RangeHalls';
+import { getRangeHall, isRangeHall, keyartCoverTransform } from '../environment/RangeHalls';
 import { assetLoader } from './AssetLoader';
 
 const PALETTE = {
@@ -15,8 +15,19 @@ const PALETTE = {
   sage: 0x6b7f5a,
 };
 
+/** Xeno gallery palette — props share this so they read as real targets. */
+const XENO = {
+  dark: 0x3f6212,
+  mid: 0x65a30d,
+  lime: 0x84cc16,
+  glow: 0xa3e635,
+  eye: 0x14532d,
+  brass: 0xc4a35a,
+  ink: 0x1a2e0a,
+};
+
 /** Procedural fallback enemy when textures missing. */
-export function drawEnemyBody(archetype: EnemyArchetype, w = 56, h = 90): Container {
+export function drawEnemyBody(archetype: EnemyArchetype, w = 56, h = 90, propIndex = 0): Container {
   const cfg = ENEMIES[archetype];
   const root = new Container();
   const g = new Graphics();
@@ -26,24 +37,51 @@ export function drawEnemyBody(archetype: EnemyArchetype, w = 56, h = 90): Contai
   const color = cfg?.color ?? 0x8b5a2b;
 
   if (archetype === 'alien') {
-    g.roundRect(-bw * 0.28, bh * 0.3, bw * 0.22, bh * 0.3, 4).fill(0x3f6212);
-    g.roundRect(bw * 0.06, bh * 0.3, bw * 0.22, bh * 0.3, 4).fill(0x3f6212);
-    g.roundRect(-bw * 0.32, -bh * 0.12, bw * 0.64, bh * 0.5, 10).fill(0x65a30d);
-    g.ellipse(0, -bh * 0.38, bw * 0.28, bh * 0.22).fill(0x84cc16);
-    g.circle(-bw * 0.1, -bh * 0.4, 4).fill(0x14532d);
-    g.circle(bw * 0.1, -bh * 0.4, 4).fill(0x14532d);
+    g.roundRect(-bw * 0.28, bh * 0.3, bw * 0.22, bh * 0.3, 4).fill(XENO.dark);
+    g.roundRect(bw * 0.06, bh * 0.3, bw * 0.22, bh * 0.3, 4).fill(XENO.dark);
+    g.roundRect(-bw * 0.32, -bh * 0.12, bw * 0.64, bh * 0.5, 10).fill(XENO.mid);
+    g.ellipse(0, -bh * 0.38, bw * 0.28, bh * 0.22).fill(XENO.lime);
+    g.circle(-bw * 0.1, -bh * 0.4, 4).fill(XENO.eye);
+    g.circle(bw * 0.1, -bh * 0.4, 4).fill(XENO.eye);
     g.roundRect(-bw * 0.42, -bh * 0.55, bw * 0.84, bh * 0.1, 2).fill(PALETTE.gunmetal);
-    g.circle(bw * 0.22, -bh * 0.2, 5).fill(0xa3e635);
+    g.circle(bw * 0.22, -bh * 0.2, 5).fill(XENO.glow);
     root.addChild(g);
     return root;
   }
   if (archetype === 'decoy') {
-    g.roundRect(-bw * 0.26, bh * 0.32, bw * 0.2, bh * 0.32, 4).fill(0x5c4033);
-    g.roundRect(bw * 0.06, bh * 0.32, bw * 0.2, bh * 0.32, 4).fill(0x5c4033);
-    g.roundRect(-bw * 0.32, -bh * 0.1, bw * 0.64, bh * 0.48, 8).fill(0xb45309);
-    g.circle(0, -bh * 0.32, bw * 0.2).fill(0xe8c4a0);
-    g.roundRect(-bw * 0.38, -bh * 0.48, bw * 0.76, bh * 0.1, 2).fill(0x78716c);
-    g.roundRect(-bw * 0.18, -bh * 0.02, bw * 0.36, bh * 0.08, 3).fill(0xfafaf9);
+    // Same xeno paint language as aliens — props are gallery targets, not household clutter
+    const kind = ((propIndex % 4) + 4) % 4;
+    if (kind === 0) {
+      // Bio-clay jug (olive + brass lip)
+      g.ellipse(0, bh * 0.3, bw * 0.3, bh * 0.07).fill(XENO.ink);
+      g.roundRect(-bw * 0.24, -bh * 0.02, bw * 0.48, bh * 0.36, 10).fill(XENO.mid);
+      g.ellipse(0, -bh * 0.04, bw * 0.22, bh * 0.07).fill(XENO.lime);
+      g.roundRect(-bw * 0.07, -bh * 0.28, bw * 0.14, bh * 0.24, 4).fill(XENO.dark);
+      g.ellipse(0, -bh * 0.3, bw * 0.11, bh * 0.045).fill(XENO.brass);
+      g.circle(bw * 0.12, bh * 0.08, 4).fill(XENO.glow);
+    } else if (kind === 1) {
+      // Xeno balloon (lime membrane + brass knot)
+      g.circle(0, -bh * 0.16, bw * 0.3).fill(XENO.lime);
+      g.circle(-bw * 0.1, -bh * 0.26, bw * 0.07).fill({ color: XENO.glow, alpha: 0.45 });
+      g.circle(bw * 0.08, -bh * 0.12, 5).fill(XENO.eye);
+      g.ellipse(0, bh * 0.1, bw * 0.06, bh * 0.035).fill(XENO.brass);
+      g.moveTo(0, bh * 0.12).lineTo(0, bh * 0.42).stroke({ width: 2.5, color: XENO.dark, alpha: 0.95 });
+    } else if (kind === 2) {
+      // Acid bottle (green glass + brass cork)
+      g.roundRect(-bw * 0.13, -bh * 0.02, bw * 0.26, bh * 0.4, 5).fill(XENO.mid);
+      g.roundRect(-bw * 0.08, -bh * 0.3, bw * 0.16, bh * 0.28, 4).fill(XENO.lime);
+      g.ellipse(0, -bh * 0.32, bw * 0.1, bh * 0.04).fill(XENO.brass);
+      g.rect(-bw * 0.045, 0, bw * 0.09, bh * 0.14).fill({ color: XENO.glow, alpha: 0.4 });
+      g.circle(bw * 0.05, bh * 0.12, 3).fill(XENO.eye);
+    } else {
+      // Tin can painted like a xeno range can
+      g.roundRect(-bw * 0.22, -bh * 0.02, bw * 0.44, bh * 0.36, 5).fill(XENO.mid);
+      g.roundRect(-bw * 0.22, -bh * 0.02, bw * 0.44, bh * 0.09, 4).fill(XENO.lime);
+      g.roundRect(-bw * 0.15, bh * 0.08, bw * 0.3, bh * 0.1, 2).fill(XENO.dark);
+      g.ellipse(0, bh * 0.34, bw * 0.24, bh * 0.05).fill(XENO.ink);
+      g.circle(bw * 0.1, bh * 0.12, 4).fill(XENO.glow);
+      g.roundRect(-bw * 0.08, -bh * 0.18, bw * 0.16, bh * 0.08, 2).fill(XENO.brass);
+    }
     root.addChild(g);
     return root;
   }
@@ -111,12 +149,15 @@ function buildRangeHallLayers(
 
   const key = assetLoader.biomeKeyart(biomeId);
   if (key) {
+    // Keyart already paints empty dark ports — no occlude overlays (those looked like
+    // floating black boxes when slightly off the brass frames).
+    // Plate scale/position MUST match RangeHalls.keyartCoverTransform exactly.
+    const t = keyartCoverTransform(width, height, key.width, key.height);
     const plate = new Sprite(key);
-    const scale = Math.max(width / key.width, height / key.height) * 1.02;
-    plate.anchor.set(0.5, 0.5);
-    plate.scale.set(scale);
-    plate.x = width / 2;
-    plate.y = height / 2;
+    plate.anchor.set(0, 0);
+    plate.scale.set(t.scale);
+    plate.x = t.ox;
+    plate.y = t.oy;
     far.addChild(plate);
   } else {
     // Long one-point perspective gallery (MIB bureau / western range)
@@ -225,12 +266,12 @@ export function buildBiomeLayers(
   // Western Sniper style: one painted keyart plate as the diorama (cohesive street)
   const key = assetLoader.biomeKeyart(biomeId);
   if (key) {
+    const t = keyartCoverTransform(width, height, key.width, key.height);
     const plate = new Sprite(key);
-    const scale = Math.max(width / key.width, height / key.height) * 1.02;
-    plate.anchor.set(0.5, 0.5);
-    plate.scale.set(scale);
-    plate.x = width / 2;
-    plate.y = height / 2;
+    plate.anchor.set(0, 0);
+    plate.scale.set(t.scale);
+    plate.x = t.ox;
+    plate.y = t.oy;
     far.addChild(plate);
   } else {
     far.addChild(new Graphics().rect(0, 0, width, height).fill(biome.palette.sky));

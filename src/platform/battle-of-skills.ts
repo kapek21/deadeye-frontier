@@ -27,6 +27,7 @@ export interface BosAuthorizeResult {
   score?: number;
   finished?: boolean;
   reason?: string;
+  playToken?: string;
 }
 
 function isHttpUrl(v: string | undefined): v is string {
@@ -64,16 +65,25 @@ export function detectBattleOfSkillsLaunch(search: string = window.location.sear
   };
 }
 
+function bosGameSlug(): string {
+  return (import.meta.env.VITE_BOS_GAME_SLUG as string | undefined)?.trim() ?? '';
+}
+
 function providerBaseUrl(): string {
   const raw = (import.meta.env.VITE_PROVIDER_BACKEND_URL as string | undefined)?.trim() ?? '';
-  return raw.replace(/\/$/, '');
+  if (raw) return raw.replace(/\/$/, '');
+  // Ceti Apache proxies /api/ to the shared C provider. Empty env would
+  // otherwise hit /authorize on the static origin and 404.
+  return bosGameSlug() ? '/api' : '';
 }
 
 export class BattleOfSkillsSession {
   private readonly base = providerBaseUrl();
+  private readonly gameSlug = bosGameSlug();
   private closed = false;
   private lastPartialMs = 0;
   private inFlight = false;
+  private playToken: string | null = null;
 
   constructor(private readonly params: BosLaunchParams) {}
 
@@ -92,13 +102,21 @@ export class BattleOfSkillsSession {
   async authorize(): Promise<BosAuthorizeResult> {
     const url =
       `${this.base}/authorize?session=${encodeURIComponent(this.params.session)}` +
-      `&integrationBaseUrl=${encodeURIComponent(this.params.integrationBaseUrl)}`;
+      `&integrationBaseUrl=${encodeURIComponent(this.params.integrationBaseUrl)}` +
+      (this.gameSlug ? `&game=${encodeURIComponent(this.gameSlug)}` : '');
     try {
       const res = await fetch(url, { method: 'GET', headers: { Accept: 'application/json' } });
-      const json = (await res.json().catch(() => ({}))) as BosAuthorizeResult;
-      if (typeof json?.allowed !== 'boolean') return { allowed: false, reason: 'authorize_failed' };
+      const json = (await res.json().catch(() => ({}))) as BosAuthorizeResult & {
+        error?: string;
+        playToken?: string;
+      };
+      const reason = json?.reason ?? json?.error;
+      if (typeof json?.allowed !== 'boolean') {
+        return { allowed: false, reason: reason ?? 'authorize_failed' };
+      }
       if (json.finished) this.closed = true;
-      return json;
+      if (typeof json.playToken === 'string' && json.playToken) this.playToken = json.playToken;
+      return { ...json, ...(reason ? { reason } : {}) };
     } catch {
       return { allowed: false, reason: 'authorize_failed' };
     }
@@ -120,20 +138,33 @@ export class BattleOfSkillsSession {
 
   private async send(score: number, finished: boolean): Promise<void> {
     this.inFlight = true;
+    const rounded = Math.max(0, Math.round(score));
     try {
+      const body = this.playToken
+        ? { playToken: this.playToken, score: rounded, finished }
+        : {
+            session: this.params.session,
+            integrationBaseUrl: this.params.integrationBaseUrl,
+            score: rounded,
+            finished,
+          };
       const res = await fetch(`${this.base}/score`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          session: this.params.session,
-          integrationBaseUrl: this.params.integrationBaseUrl,
-          score: Math.max(0, Math.round(score)),
-          finished,
-        }),
+        body: JSON.stringify(body),
       });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; closed?: boolean };
-      if (json?.closed) this.closed = true;
-      if (json?.ok) this.notifyParent(Math.max(0, Math.round(score)), finished);
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        closed?: boolean;
+        error?: string;
+        score?: number;
+      };
+      if (json?.closed || res.status === 409 || res.status === 410) this.closed = true;
+      const accepted = res.ok || res.status === 409;
+      if (accepted) {
+        const reported = typeof json?.score === 'number' ? json.score : rounded;
+        this.notifyParent(reported, finished);
+      }
     } catch {
       /* score save is best-effort; keep the game playable */
     } finally {

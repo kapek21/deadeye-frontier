@@ -1,15 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MainMenu } from './ui/MainMenu';
 import { GameCanvas } from './ui/GameCanvas';
 import { EndMissionResults } from './ui/EndMissionResults';
+import { HallCleared } from './ui/HallCleared';
 import { TutorialOverlay } from './ui/TutorialOverlay';
 import { gameRuntime } from './game/GameRuntime';
 import { getPlatform } from './platform';
-import { detectPlayMode, tournamentMission, type PlayMode } from './game/play-mode';
+import { detectPlayMode, type PlayMode } from './game/play-mode';
+import {
+  isRangeExamMission,
+  mergeScoreBreakdowns,
+  nextRangeExamMission,
+  rangeExamMissionAt,
+} from './game/campaign';
 import type { MissionConfig, ScoreBreakdown } from './types/game';
 import './App.css';
 
-type Screen = 'menu' | 'play' | 'results';
+type Screen = 'menu' | 'play' | 'hall-clear' | 'results';
 
 function studioCoverActive(): boolean {
   return new URLSearchParams(window.location.search).has('studioCover');
@@ -22,38 +29,108 @@ export default function App() {
   const [mission, setMission] = useState<MissionConfig | null>(null);
   const [results, setResults] = useState<ScoreBreakdown | null>(null);
   const [failed, setFailed] = useState<string | undefined>();
+  const [hallParts, setHallParts] = useState<ScoreBreakdown[]>([]);
+  const [pendingNext, setPendingNext] = useState<MissionConfig | null>(null);
+  const [lastHallScore, setLastHallScore] = useState<ScoreBreakdown | null>(null);
   const [showTutorial, setShowTutorial] = useState(
     !platform.embedded && !studioCoverActive() && !gameRuntime.progression.state.tutorialSeen,
   );
   const [waitingHost, setWaitingHost] = useState(platform.embedded);
+  const autoAdvanceRef = useRef<number | null>(null);
 
-  const onPlay = useCallback((m: MissionConfig) => {
+  const clearAutoAdvance = () => {
+    if (autoAdvanceRef.current != null) {
+      window.clearTimeout(autoAdvanceRef.current);
+      autoAdvanceRef.current = null;
+    }
+  };
+
+  /** Fresh run — only Bureau exam is playable; always starts at hall 1 (or ?hall=0..4 for QA). */
+  const onPlay = useCallback((_m?: MissionConfig) => {
+    clearAutoAdvance();
     getPlatform().resetRound();
-    setMission(m);
+    const qaHall = Number(new URLSearchParams(window.location.search).get('hall') ?? '0');
+    const hallIndex = Number.isFinite(qaHall) ? Math.max(0, Math.min(4, Math.floor(qaHall))) : 0;
+    setMission(rangeExamMissionAt(hallIndex));
     setResults(null);
     setFailed(undefined);
+    setHallParts([]);
+    setPendingNext(null);
+    setLastHallScore(null);
     setWaitingHost(false);
     setScreen('play');
   }, []);
 
   const startTournament = useCallback(() => {
     setPlayMode('tournament');
-    onPlay(tournamentMission());
+    onPlay();
   }, [onPlay]);
 
-  const onResults = useCallback((r: ScoreBreakdown, fail?: string) => {
-    setResults(r);
-    setFailed(fail);
-    setScreen('results');
-    getPlatform().reportFinal(r.total, {
-      won: !fail,
-      maxCombo: 0,
-      kills: 0,
-      shotsFired: 0,
-      civiliansSaved: fail?.toLowerCase().includes('civilian') ? 0 : 1,
-      durationMs: Math.round(r.clearTimeSec * 1000),
-    });
+  const finishRun = useCallback(
+    (parts: ScoreBreakdown[], fail?: string) => {
+      const merged = mergeScoreBreakdowns(parts);
+      setResults(merged);
+      setFailed(fail);
+      setScreen('results');
+      getPlatform().reportFinal(merged.total, {
+        won: !fail,
+        maxCombo: 0,
+        kills: 0,
+        shotsFired: 0,
+        civiliansSaved:
+          fail?.toLowerCase().includes('prop') || fail?.toLowerCase().includes('civilian')
+            ? 0
+            : 1,
+        durationMs: Math.round(merged.clearTimeSec * 1000),
+      });
+    },
+    [],
+  );
+
+  const advanceToNextHall = useCallback((next: MissionConfig) => {
+    clearAutoAdvance();
+    setPendingNext(null);
+    setLastHallScore(null);
+    setMission(next);
+    setScreen('play');
   }, []);
+
+  const onResults = useCallback(
+    (r: ScoreBreakdown, fail?: string) => {
+      if (!mission) return;
+
+      const inExam = !!mission.campaign || isRangeExamMission(mission.id);
+      const parts = [...hallParts, r];
+
+      if (fail || !inExam) {
+        setHallParts(parts);
+        finishRun(parts, fail);
+        return;
+      }
+
+      const next = nextRangeExamMission(mission.id);
+      if (!next) {
+        setHallParts(parts);
+        finishRun(parts);
+        return;
+      }
+
+      // Hall cleared — interstitial, then continue the exam
+      setHallParts(parts);
+      setLastHallScore(r);
+      setPendingNext(next);
+      setScreen('hall-clear');
+
+      // Tournament / embedded: auto-advance so BoS timing stays fair
+      if (platform.embedded || playMode === 'tournament') {
+        clearAutoAdvance();
+        autoAdvanceRef.current = window.setTimeout(() => advanceToNextHall(next), 1600);
+      }
+    },
+    [mission, hallParts, finishRun, platform.embedded, playMode, advanceToNextHall],
+  );
+
+  useEffect(() => () => clearAutoAdvance(), []);
 
   useEffect(() => {
     document.getElementById('boot-overlay')?.classList.add('hidden');
@@ -85,6 +162,7 @@ export default function App() {
         startTournament();
       }
       if (cmd.type === 'TERMINATE') {
+        clearAutoAdvance();
         gameRuntime.stopMission();
         setScreen('menu');
         setWaitingHost(true);
@@ -111,6 +189,12 @@ export default function App() {
     };
   }, []);
 
+  const runTotal = hallParts.reduce((s, p) => s + p.total, 0);
+  const examLabel =
+    mission?.campaign != null
+      ? `Black Star Exam · ${mission.campaign.total} halls`
+      : mission?.name ?? 'Exam';
+
   return (
     <div className="app-root">
       {screen === 'menu' && (
@@ -130,20 +214,31 @@ export default function App() {
               )}
             </div>
           ) : (
-            <MainMenu playMode={playMode} onPlay={onPlay} onTournament={startTournament} />
+            <MainMenu playMode={playMode} onTournament={startTournament} />
           )}
         </>
       )}
       {screen === 'play' && mission && <GameCanvas mission={mission} onResults={onResults} />}
+      {screen === 'hall-clear' && mission && pendingNext && lastHallScore && (
+        <HallCleared
+          cleared={mission}
+          next={pendingNext}
+          hallScore={lastHallScore}
+          runTotal={runTotal}
+          autoContinue={platform.embedded || playMode === 'tournament'}
+          onContinue={() => advanceToNextHall(pendingNext)}
+        />
+      )}
       {screen === 'results' && results && mission && (
         <div className="results-overlay">
           <EndMissionResults
             results={results}
             failed={failed}
-            missionName={mission.name}
+            missionName={examLabel}
             lockReplay={platform.mode === 'bos'}
-            onAgain={() => onPlay(mission)}
+            onAgain={() => onPlay()}
             onMenu={() => {
+              clearAutoAdvance();
               setScreen('menu');
               if (platform.embedded) setWaitingHost(true);
             }}

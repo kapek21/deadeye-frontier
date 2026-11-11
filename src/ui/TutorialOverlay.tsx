@@ -4,16 +4,16 @@ import { audio } from '../game/AudioSystem';
 
 const HINTS = [
   {
-    title: 'Scan the street',
-    body: 'Red/gold rings mean a foe is about to fire. Prioritize Bombers and Rooftop Snipers.',
+    title: 'Bureau exam',
+    body: 'Five halls. Shoot green xeno outlaws. Do NOT shoot gallery props — they look similar on purpose.',
   },
   {
-    title: 'Hold to aim, release to fire',
-    body: 'Move the mouse onto a bandit. Hold LMB to zoom the glass, then release to shoot. Or hold Space/RMB to stay scoped and click to fire.',
+    title: 'Ports',
+    body: 'Targets pop inside the framed openings. One peek per window, then it goes empty.',
   },
   {
-    title: 'Deadeye Focus',
-    body: 'Fill the focus meter with kills, then press E for a short hero window. Pierce is next.',
+    title: 'Click to fire',
+    body: 'Aim with the mouse (or finger) and click / tap FIRE. Miss a prop and Black Star fails you.',
   },
 ];
 
@@ -51,7 +51,7 @@ export function TutorialOverlay({ onDone }: Props) {
             </button>
           ) : (
             <button type="button" className="btn primary" onClick={finish}>
-              Ride out
+              Start
             </button>
           )}
           <button type="button" className="btn" onClick={finish}>

@@ -5,8 +5,10 @@ import { drawEnemyBody } from '../assets/placeholders';
 import type { AnimName } from '../assets/animations';
 import { assetLoader } from '../assets/AssetLoader';
 import { layoutForSlot, resolveCoverSlot } from '../environment/CoverSlots';
-import { getRangeHall, layoutForPort } from '../environment/RangeHalls';
+import { getRangeHall, layoutForPort, portLocalBounds } from '../environment/RangeHalls';
 import { peekDelaySec } from '../game/deterministic-timing';
+import { propIndexForHall } from '../game/campaign';
+import { DECOY_PROP_VARIANTS } from '../data/enemies';
 
 export type EnemyState = 'hidden' | 'peek' | 'aim' | 'fire' | 'hit' | 'dead';
 
@@ -19,12 +21,14 @@ export class EnemyEntity {
   depth: number;
   coverSlot: CoverSlotId | null = null;
   rangeTarget = false;
-  preferKid = false;
+  /** Gallery bystander prop variant index (jug/balloon/bottle/can). */
+  propIndex = 0;
   priority: boolean;
   state: EnemyState = 'hidden';
   view: Container;
   body: Container;
   private sprite: Sprite | null = null;
+  private portMask: Graphics | null = null;
   x = 0;
   y = 0;
   telegraph = 0;
@@ -38,6 +42,8 @@ export class EnemyEntity {
   private baseScale = 1;
   private flash = 0;
   private displayHeight = 180;
+  /** Range gallery: one pop-up per spawn — no recycling the same window. */
+  private peeksLeft = 999;
 
   constructor(opts: {
     id: string;
@@ -47,12 +53,14 @@ export class EnemyEntity {
     depth: number;
     coverSlot?: CoverSlotId | null;
     rangeTarget?: boolean;
-    preferKid?: boolean;
+    propIndex?: number;
     priority?: boolean;
     x: number;
     y: number;
     displayHeight?: number;
     timingKey?: number;
+    /** Clip peek into the painted port hole (range halls). */
+    portMask?: { x: number; y: number; w: number; h: number; shape?: 'round' | 'ellipse' } | null;
   }) {
     this.id = opts.id;
     this.archetype = opts.archetype;
@@ -63,26 +71,32 @@ export class EnemyEntity {
     this.timingKey = opts.timingKey ?? 0;
     this.coverSlot = opts.coverSlot ?? null;
     this.rangeTarget = !!opts.rangeTarget;
-    this.preferKid = !!opts.preferKid;
+    this.propIndex = opts.propIndex ?? 0;
     this.priority = !!opts.priority;
     this.x = opts.x;
     this.y = opts.y;
     this.view = new Container();
     this.displayHeight = opts.displayHeight ?? 180 * (opts.config.scale ?? 1);
+    // Shooting gallery: each target rises once, then leaves the port empty
+    this.peeksLeft = this.rangeTarget ? 1 : 999;
 
     const art = assetLoader.makeEnemySprite(
       opts.archetype,
       this.displayHeight,
       this.coverSlot ?? undefined,
-      { rangeTarget: this.rangeTarget, preferKid: this.preferKid },
+      { rangeTarget: this.rangeTarget, propIndex: this.propIndex },
     );
     if (art.children.length) {
       this.body = art;
       this.sprite = (art as Container & { sprite?: Sprite }).sprite ?? (art.children[0] as Sprite);
     } else {
-      this.body = drawEnemyBody(opts.archetype);
+      this.body = drawEnemyBody(opts.archetype, 56, 90, this.propIndex);
     }
     this.view.addChild(this.body);
+
+    // Port clip masks were making peeks invisible under Pixi 8 stencil quirks
+    // (renderable=false / alpha=0 emptied the mask). Size peeks to the opening instead.
+    void opts.portMask;
 
     // Soft contact shadow — skip for cover/range peeks (baked into art)
     if (!this.coverSlot && !this.rangeTarget) {
@@ -128,7 +142,7 @@ export class EnemyEntity {
       weakpoint: useWeak,
       coverSlot: this.coverSlot ?? undefined,
       rangeTarget: this.rangeTarget,
-      preferKid: this.preferKid,
+      propIndex: this.propIndex,
     });
     if (tex) this.sprite.texture = tex;
   }
@@ -185,16 +199,27 @@ export class EnemyEntity {
       this.body.alpha = 1;
       this.body.rotation = cover ? 0.02 : 0.05;
     } else if (s === 'dead') {
-      this.view.visible = true;
-      this.body.alpha = 1;
-      this.body.rotation = 0;
-      this.body.y = cover ? 4 : 8;
-      this.body.scale.set(1);
+      // Range gallery: never leave a ghost silhouette in the painted port
+      if (this.rangeTarget) {
+        this.body.alpha = 0;
+        this.view.visible = false;
+      } else {
+        this.view.visible = true;
+        this.body.alpha = 1;
+        this.body.rotation = 0;
+        this.body.y = cover ? 4 : 8;
+        this.body.scale.set(1);
+      }
     }
   }
 
   update(dt: number, marked: boolean): void {
     if (!this.alive && this.state === 'dead') {
+      if (this.rangeTarget) {
+        this.body.alpha = 0;
+        this.view.visible = false;
+        return;
+      }
       this.body.alpha = Math.max(0.15, this.body.alpha - dt * 0.35);
       return;
     }
@@ -245,6 +270,12 @@ export class EnemyEntity {
       case 'hidden':
         this.peekTimer -= dt;
         if (this.peekTimer <= 0) {
+          if (this.peeksLeft <= 0) {
+            // Port stays empty — don't recycle the same window
+            this.retireFromPort();
+            break;
+          }
+          this.peeksLeft -= 1;
           this.setState('peek');
           this.telegraph = this.config.reactionTimeMs / 1000;
         }
@@ -260,10 +291,14 @@ export class EnemyEntity {
       case 'aim':
         this.telegraph -= dt;
         if (this.telegraph <= 0) {
-          // Decoys never shoot — they duck back into the port
+          // Decoys never shoot — duck away and leave the port (range: no re-peek)
           if (this.archetype === 'decoy') {
-            this.setState('hidden');
-            this.peekTimer = peekDelaySec('decoyHide', this.timingKey, this.rangeTarget);
+            if (this.rangeTarget) {
+              this.retireFromPort();
+            } else {
+              this.setState('hidden');
+              this.peekTimer = peekDelaySec('decoyHide', this.timingKey, this.rangeTarget);
+            }
           } else {
             this.setState('fire');
           }
@@ -274,15 +309,41 @@ export class EnemyEntity {
       case 'hit':
         this.telegraph -= dt;
         if (this.telegraph <= 0 && this.alive) {
-          this.setState('hidden');
-          this.peekTimer = peekDelaySec('afterHit', this.timingKey, this.rangeTarget);
+          if (this.rangeTarget) {
+            this.retireFromPort();
+          } else {
+            this.setState('hidden');
+            this.peekTimer = peekDelaySec('afterHit', this.timingKey, this.rangeTarget);
+          }
         }
         break;
     }
   }
 
+  /** Remove from play so the painted window stays empty — no ghost under the next peek. */
+  retireFromPort(): void {
+    this.alive = false;
+    this.peeksLeft = 0;
+    this.hp = 0;
+    this.state = 'hidden';
+    this.exposed = false;
+    this.body.alpha = 0;
+    this.body.tint = 0xffffff;
+    this.view.visible = false;
+    this.view.renderable = false;
+    if (this.portMask) {
+      this.view.mask = null;
+      this.portMask.visible = false;
+    }
+  }
+
   consumeFire(): boolean {
     if (this.state !== 'fire') return false;
+    if (this.rangeTarget) {
+      // Shot fired from this port — leave it empty (no second pop-up)
+      this.retireFromPort();
+      return true;
+    }
     this.setState('hidden');
     this.peekTimer = peekDelaySec('afterFire', this.timingKey, this.rangeTarget);
     return true;
@@ -314,10 +375,11 @@ export class EnemyEntity {
     const visual = this.displayHeight * this.baseScale;
     const tight = this.coverSlot || this.rangeTarget;
     // Range peeks are small silhouettes — slightly wider than Dust cover slots
-    const hw = visual * (this.rangeTarget ? 0.28 : tight ? 0.2 : 0.32);
-    const hh = visual * (this.rangeTarget ? 0.42 : tight ? 0.34 : 0.48);
+    // Range peeks: slightly generous so aiming at the dark port still registers
+    const hw = visual * (this.rangeTarget ? 0.36 : tight ? 0.2 : 0.32);
+    const hh = visual * (this.rangeTarget ? 0.5 : tight ? 0.34 : 0.48);
     const cx = this.view.x;
-    const cy = this.view.y - visual * (tight ? 0.4 : 0.12);
+    const cy = this.view.y - visual * (this.rangeTarget ? 0.48 : tight ? 0.4 : 0.12);
     const throughCover = !this.exposed && pierce;
 
     // Hostage: civilian stands to the visual LEFT of taker (sprite flipped)
@@ -373,7 +435,11 @@ export class EnemyEntity {
     const killed = this.hp <= 0;
     if (killed) {
       this.alive = false;
-      this.setState('dead');
+      if (this.rangeTarget) {
+        this.retireFromPort();
+      } else {
+        this.setState('dead');
+      }
     } else {
       this.setState('hit');
       this.telegraph = 0.35;
@@ -412,6 +478,8 @@ export function createEnemyFromArchetype(
   timingKey = 0,
   waveIndex = 0,
   spawnIndex = 0,
+  propVariant?: (typeof DECOY_PROP_VARIANTS)[number],
+  alienVariant?: 'outlaw' | 'brute',
 ): EnemyEntity {
   let x: number;
   let y: number;
@@ -420,12 +488,15 @@ export function createEnemyFromArchetype(
   let resolvedCover: CoverSlotId | null = null;
 
   const hall = biomeId ? getRangeHall(biomeId) : null;
+  let portMask: { x: number; y: number; w: number; h: number; shape?: 'round' | 'ellipse' } | null =
+    null;
   if (hall) {
     const layout = layoutForPort(hall, slot, width, height);
     x = layout.x;
     y = layout.y;
     resolvedDepth = layout.depth;
     displayHeight = layout.displayHeight * (config.scale ?? 1);
+    portMask = portLocalBounds(hall, slot, width, height);
   } else if (useDustCover || coverSlot) {
     resolvedCover = resolveCoverSlot(archetype, coverSlot, slot);
     const layout = layoutForSlot(resolvedCover, width, height);
@@ -448,11 +519,21 @@ export function createEnemyFromArchetype(
     depth: resolvedDepth,
     coverSlot: resolvedCover,
     rangeTarget: !!hall,
-    preferKid: false,
+    propIndex:
+      archetype === 'decoy'
+        ? propVariant
+          ? Math.max(0, DECOY_PROP_VARIANTS.indexOf(propVariant))
+          : propIndexForHall(biomeId ?? '', timingKey)
+        : archetype === 'alien'
+          ? alienVariant === 'brute'
+            ? 1
+            : 0
+          : 0,
     priority,
     x,
     y,
     displayHeight,
     timingKey,
+    portMask,
   });
 }

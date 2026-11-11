@@ -15,8 +15,11 @@ export const ARCHETYPE_FOLDER: Record<EnemyArchetype, string> = {
   curveDuelist: 'curve_duelist',
   boss: 'miniboss_bounty',
   alien: 'xeno_outlaw',
-  decoy: 'innocent_settler',
+  decoy: 'prop_jug',
 };
+
+/** Gallery bystander props (Pack06) — never people. */
+export const DECOY_PROP_FILES = ['prop_jug', 'prop_balloon', 'prop_bottle', 'prop_can'] as const;
 
 export type EnemyPose =
   | 'idle'
@@ -29,11 +32,11 @@ export type EnemyPose =
   | 'peek';
 
 export const BIOME_KEYART: Record<string, string> = {
-  'range-bureau': 'biomes/range/range_bureau.jpg',
-  'range-saloon': 'biomes/range/range_saloon.jpg',
-  'range-mine': 'biomes/range/range_mine.jpg',
-  'range-carnival': 'biomes/range/range_carnival.jpg',
-  'range-vault': 'biomes/range/range_vault.jpg',
+  'range-bureau': 'pack06/halls/range_bureau.jpg',
+  'range-saloon': 'pack06/halls/range_saloon.jpg',
+  'range-mine': 'pack06/halls/range_mine.jpg',
+  'range-carnival': 'pack06/halls/range_carnival.jpg',
+  'range-vault': 'pack06/halls/range_vault.jpg',
   'dust-town': 'biomes/dusttown.jpg',
   saloon: 'biomes/saloon_riot_interior/biome_saloon_riot_interior_keyart.jpg',
   canyon: 'biomes/canyon.jpg',
@@ -62,11 +65,18 @@ function pack05Civilian(slot: CoverSlotId, pose: 'fear'): string {
   return `${P5}enemies/civilian_npc_${slot}_${pose}.png`;
 }
 
+/** Pack06 alien art stems — propIndex 0 = outlaw, 1 = brute. */
+export const ALIEN_VARIANT_FILES = ['xeno_outlaw', 'xeno_brute'] as const;
+
 /** Pack06 range targets: pack06/targets/{alien|decoy}/{variant}_{peek|aim}.png */
-function pack06TargetVariant(archetype: EnemyArchetype, preferKid = false): string | null {
-  if (archetype === 'alien') return 'xeno_outlaw';
+function pack06TargetVariant(archetype: EnemyArchetype, propIndex = 0): string | null {
+  if (archetype === 'alien') {
+    return ALIEN_VARIANT_FILES[propIndex % ALIEN_VARIANT_FILES.length] ?? 'xeno_outlaw';
+  }
   if (archetype === 'boss') return 'xeno_brute';
-  if (archetype === 'decoy') return preferKid ? 'innocent_kid' : 'innocent_settler';
+  if (archetype === 'decoy') {
+    return DECOY_PROP_FILES[propIndex % DECOY_PROP_FILES.length] ?? 'prop_jug';
+  }
   return null;
 }
 
@@ -79,10 +89,10 @@ function pack06TargetKind(archetype: EnemyArchetype): 'alien' | 'decoy' | null {
 function pack06Target(
   archetype: EnemyArchetype,
   pose: 'peek' | 'aim',
-  preferKid = false,
+  propIndex = 0,
 ): string | null {
   const kind = pack06TargetKind(archetype);
-  const variant = pack06TargetVariant(archetype, preferKid);
+  const variant = pack06TargetVariant(archetype, propIndex);
   if (!kind || !variant) return null;
   return `${P6}targets/${kind}/${variant}_${pose}.png`;
 }
@@ -192,8 +202,9 @@ export class AssetLoader {
     for (const pose of ['peek', 'aim'] as const) {
       urls.add(`${P6}targets/alien/xeno_outlaw_${pose}.png`);
       urls.add(`${P6}targets/alien/xeno_brute_${pose}.png`);
-      urls.add(`${P6}targets/decoy/innocent_settler_${pose}.png`);
-      urls.add(`${P6}targets/decoy/innocent_kid_${pose}.png`);
+      for (const prop of DECOY_PROP_FILES) {
+        urls.add(`${P6}targets/decoy/${prop}_${pose}.png`);
+      }
     }
 
     for (const pose of ['idle', 'fire', 'recoil', 'hit', 'scope']) {
@@ -306,15 +317,15 @@ export class AssetLoader {
     return this.first(pack04Enemy(folder, pose), legacyEnemyPath(folder, pose));
   }
 
-  /** Pack06 training-range target (alien / decoy / brute). */
+  /** Pack06 training-range target (alien / prop bystander / brute). */
   rangePose(
     archetype: EnemyArchetype,
     pose: 'peek' | 'aim',
-    preferKid = false,
+    propIndex = 0,
   ): Texture | undefined {
-    const primary = pack06Target(archetype, pose, preferKid);
+    const primary = pack06Target(archetype, pose, propIndex);
     const fallback =
-      archetype === 'decoy' && preferKid ? pack06Target(archetype, pose, false) : null;
+      archetype === 'decoy' && propIndex !== 0 ? pack06Target(archetype, pose, 0) : null;
     return this.first(primary, fallback);
   }
 
@@ -350,18 +361,18 @@ export class AssetLoader {
   enemyAnimTexture(
     archetype: EnemyArchetype,
     anim: AnimName,
-    opts?: { weakpoint?: boolean; coverSlot?: CoverSlotId; rangeTarget?: boolean; preferKid?: boolean },
+    opts?: { weakpoint?: boolean; coverSlot?: CoverSlotId; rangeTarget?: boolean; propIndex?: number },
   ): Texture | undefined {
     if (opts?.weakpoint && archetype === 'shield') {
       return this.enemyPose('shield', 'weakpoint_exposed') ?? this.enemyPose('shield', 'idle');
     }
     if (opts?.rangeTarget && this.hasRangePose(archetype)) {
-      const kid = !!opts.preferKid;
+      const pi = opts.propIndex ?? 0;
       if (anim === 'peek' || anim === 'idle') {
-        return this.rangePose(archetype, 'peek', kid) ?? this.rangePose(archetype, 'aim', kid);
+        return this.rangePose(archetype, 'peek', pi) ?? this.rangePose(archetype, 'aim', pi);
       }
       if (anim === 'aim' || anim === 'fire' || anim === 'hit' || anim === 'death' || anim === 'run') {
-        return this.rangePose(archetype, 'aim', kid) ?? this.rangePose(archetype, 'peek', kid);
+        return this.rangePose(archetype, 'aim', pi) ?? this.rangePose(archetype, 'peek', pi);
       }
     }
     const slot = opts?.coverSlot;
@@ -472,13 +483,13 @@ export class AssetLoader {
     archetype: EnemyArchetype,
     displayHeight = 200,
     coverSlot?: CoverSlotId,
-    opts?: { rangeTarget?: boolean; preferKid?: boolean },
+    opts?: { rangeTarget?: boolean; propIndex?: number },
   ): Container {
     const root = new Container();
     const range = !!opts?.rangeTarget;
+    const pi = opts?.propIndex ?? 0;
     const idle = range
-      ? (this.rangePose(archetype, 'peek', !!opts?.preferKid) ??
-        this.rangePose(archetype, 'aim', !!opts?.preferKid))
+      ? (this.rangePose(archetype, 'peek', pi) ?? this.rangePose(archetype, 'aim', pi))
       : coverSlot
         ? (this.coverPose(archetype, coverSlot, 'peek') ??
           this.coverPose(archetype, coverSlot, 'aim') ??
@@ -487,7 +498,8 @@ export class AssetLoader {
     if (!idle) return root;
     const sprite = new Sprite(idle);
     // Cover / range peeks: base of canvas = port/cover lip. Full-body: boots.
-    sprite.anchor.set(0.5, range ? 0.94 : coverSlot ? 0.92 : 0.85);
+    // Range peeks: feet sit on the painted sill (slightly above canvas bottom)
+    sprite.anchor.set(0.5, range ? 0.96 : coverSlot ? 0.92 : 0.85);
     const srcH = idle.height || 768;
     const scale = displayHeight / srcH;
     sprite.scale.set(scale);

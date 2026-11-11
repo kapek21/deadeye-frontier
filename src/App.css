@@ -284,6 +284,65 @@ button {
     rgba(10, 12, 18, 0.88);
 }
 
+.hall-cleared-card {
+  width: min(420px, 100%);
+  padding: 28px 26px;
+  border: 1px solid rgba(196, 163, 90, 0.45);
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(42, 34, 24, 0.96), rgba(20, 16, 12, 0.96));
+  color: #f2e6c9;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.hall-cleared-card .eyebrow {
+  color: #c4a35a;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.hall-cleared-card h2 {
+  margin: 8px 0 4px;
+  font-size: 1.55rem;
+}
+
+.hall-cleared-card .mission-name {
+  color: rgba(242, 230, 201, 0.75);
+  margin-bottom: 14px;
+}
+
+.hall-cleared-card .hall-score {
+  font-size: 1.05rem;
+  color: #e8d4a8;
+  margin-bottom: 8px;
+}
+
+.hall-cleared-card .next-hall {
+  color: #84cc16;
+  margin-bottom: 18px;
+}
+
+.exam-path {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.exam-path li {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(196, 163, 90, 0.18);
+}
+
+.exam-path li span {
+  color: rgba(242, 230, 201, 0.6);
+  font-size: 0.82rem;
+}
+
 .results-shell {
   width: min(480px, 100%);
 }

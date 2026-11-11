@@ -60,12 +60,11 @@ export function GameCanvas({ mission, onResults }: Props) {
           <p>{loadError}</p>
         </div>
       )}
-      <TouchControls advance={mission.mode === 'advance'} />
-      {mission.missionType === 'hostage' && !loading && (
-        <div className="mission-banner">HOSTAGE — shoot the taker, not the civilian</div>
-      )}
-      {mission.missionType === 'range' && !loading && (
-        <div className="mission-banner">RANGE EXAM — shoot green xenos · hold fire on settlers</div>
+      <TouchControls advance={mission.mode === 'advance'} range={mission.missionType === 'range'} />
+      {mission.missionType === 'range' && !loading && mission.campaign && (
+        <div className="mission-banner">
+          HALL {mission.campaign.index + 1}/{mission.campaign.total} · {mission.campaign.hallName}
+        </div>
       )}
     </div>
   );
