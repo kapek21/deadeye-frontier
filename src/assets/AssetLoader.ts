@@ -51,7 +51,7 @@ export const BIOME_KEYART: Record<string, string> = {
 
 export const LAYERED_BIOMES = ['dust-town', 'canyon'] as const;
 
-const BASE = '/assets/lovable/';
+const BASE = `${import.meta.env.BASE_URL}assets/lovable/`.replace(/([^:])\/\//g, '$1/');
 const P4 = `${BASE}pack04/`;
 const P5 = `${BASE}pack05/`;
 const P6 = `${BASE}pack06/`;
