@@ -747,3 +747,25 @@ button {
   }
 }
 
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 560px) {
+  .menu-shell {
+    padding-top: max(14px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(76px, calc(env(safe-area-inset-bottom, 0px) + 16px));
+  }
+
+  .game-host {
+    height: calc(100% - 86px);
+  }
+
+  .touch-btn {
+    min-width: 56px;
+    min-height: 56px;
+    font-size: 0.66rem;
+  }
+
+  .touch-btn.fire {
+    min-width: 76px;
+    min-height: 76px;
+  }
+}
+
