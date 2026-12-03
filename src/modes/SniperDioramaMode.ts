@@ -23,6 +23,7 @@ import { touchBridge } from '../player/TouchBridge';
 import { rankLabel } from '../data/meta';
 import type { ProgressionSystem } from '../meta/systems';
 import { recoilKick } from '../game/deterministic-timing';
+import { getPlatform } from '../platform';
 
 export interface ModeCallbacks {
   onResults: (results: ScoreBreakdown, failed?: string) => void;
@@ -63,6 +64,7 @@ export class SniperDioramaMode {
   private shotsFired = 0;
   private damageKicks = 0;
   private running = false;
+  private fireGated = false;
   private unbind: Array<() => void> = [];
   /** Close gallery (range) — no sniper zoom / parallax split. */
   private get isRange(): boolean {
@@ -139,6 +141,8 @@ export class SniperDioramaMode {
     this.shotsFired = 0;
     this.damageKicks = 0;
     this.running = true;
+    this.fireGated = false;
+    this.objectives.propStrikes = 0;
 
     this.bindInput();
     this.loop.sm.on((e) => {
@@ -540,12 +544,17 @@ export class SniperDioramaMode {
     );
   }
 
+  setFireGate(allow: boolean): void {
+    this.fireGated = !allow;
+  }
+
   /** Fire at current aim. Call while scoped (after hold). */
   private commitShot(): void {
     this.fire();
   }
 
   private fire(): void {
+    if (this.fireGated) return;
     if (!this.loop.sm.isActive) return;
     if (!this.weapon.tryFire()) {
       if (this.weapon.ammo <= 0) audio.empty();
@@ -563,6 +572,7 @@ export class SniperDioramaMode {
     const h = this.app.screen.height;
     const ax = this.aim.aimX * w;
     const ay = this.aim.aimY * h;
+    getPlatform().recordMove('shot', { x: this.aim.aimX, y: this.aim.aimY });
     // Muzzle flash at reticle: center when scoped, cursor when somehow not
     const screenAx = this.scope.scoped ? w / 2 : this.aim.x * w;
     const screenAy = this.scope.scoped ? h / 2 : this.aim.y * h;
@@ -619,12 +629,17 @@ export class SniperDioramaMode {
       }
       if (!test.hit) continue;
 
-      // Training range: shooting a bystander prop fails the exam
+      // Training range: first prop = warning, second prop fails the exam
       if (e.archetype === 'decoy') {
-        this.objectives.hostageSafe = false;
+        this.objectives.propStrikes += 1;
         e.applyDamage(99, false, false);
         this.vfx.play('hit', e.view.x, e.view.y - 30, 0.7);
         audio.damage();
+        if (this.objectives.propStrikes < 2) {
+          this.loop.sm.toast('PROP HIT — warning! One more ends the exam');
+          return;
+        }
+        this.objectives.hostageSafe = false;
         this.loop.sm.toast('PROP HIT — exam failed');
         this.loop.sm.fail('Bystander prop hit — Black Star fails you');
         return;

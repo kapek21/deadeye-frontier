@@ -85,6 +85,10 @@ class PlatformApi {
     this.metabot?.reportFinal(score, meta);
   }
 
+  recordMove(type: string, payload?: unknown): void {
+    this.bos?.recordMove(type, payload);
+  }
+
   resetRound(): void {
     this.metabot?.resetRound();
   }

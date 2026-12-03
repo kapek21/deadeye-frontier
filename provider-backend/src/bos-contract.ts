@@ -30,13 +30,50 @@ export type ProviderAuthorizeResult = {
   score?: number;
   finished?: boolean;
   reason?: string;
+  playToken?: string;
+  authoritative?: boolean;
+  durationMs?: number;
 };
 
+export const JournalMoveSchema = z.object({
+  seq: z.number().int().positive(),
+  tMs: z.number().int().nonnegative(),
+  type: z.string().min(1),
+  payload: z.unknown().optional(),
+});
+
 export const ProviderScoreRequestSchema = z.object({
-  session: z.string().min(1),
-  integrationBaseUrl: z.string().url(),
+  session: z.string().min(1).optional(),
+  integrationBaseUrl: z.string().url().optional(),
+  playToken: z.string().min(1).optional(),
   score: z.number().int().nonnegative(),
   finished: z.boolean(),
+  state: z
+    .object({
+      journal: z.array(JournalMoveSchema).optional(),
+    })
+    .optional(),
+}).superRefine((val, ctx) => {
+  if (!val.playToken && (!val.session || !val.integrationBaseUrl)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'session+integrationBaseUrl or playToken required',
+    });
+  }
+});
+
+export const ProviderMoveRequestSchema = z.object({
+  session: z.string().min(1).optional(),
+  integrationBaseUrl: z.string().url().optional(),
+  playToken: z.string().min(1).optional(),
+  moves: z.array(JournalMoveSchema).min(1),
+}).superRefine((val, ctx) => {
+  if (!val.playToken && (!val.session || !val.integrationBaseUrl)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'session+integrationBaseUrl or playToken required',
+    });
+  }
 });
 
 export type ProviderScoreResult = {
@@ -44,6 +81,14 @@ export type ProviderScoreResult = {
   throttled?: boolean;
   retryAfterSeconds?: number;
   closed?: boolean;
+  error?: string;
+  suspect?: boolean;
+  suspectReasons?: string[];
+};
+
+export type ProviderMoveResult = {
+  ok: boolean;
+  accepted?: number;
   error?: string;
 };
 

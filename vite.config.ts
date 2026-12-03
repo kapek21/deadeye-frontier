@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  base: process.env.VITE_BASE || '/',
+  base: (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.VITE_BASE || '/',
   server: { port: 5194 },
   preview: { port: 5194 },
 })

@@ -45,6 +45,7 @@ export function EndMissionResults({ results, failed, missionName, lockReplay, on
           <p className="mission-name">{missionName}</p>
           {failed ? <p className="fail-reason">{failed}</p> : null}
 
+          <p className="eyebrow">Twój wynik</p>
           <div className="score-hero">{results.total}</div>
 
           <div className="rank-row">
@@ -82,9 +83,7 @@ export function EndMissionResults({ results, failed, missionName, lockReplay, on
             <span>{results.noDamage ? 'No damage' : `Dmg ${results.damageTaken}`}</span>
           </div>
 
-          {lockReplay ? (
-            <p className="fail-reason">Czekaj na platformę. Ta próba jest zakończona.</p>
-          ) : (
+          {lockReplay ? null : (
             <div className="actions">
               <button type="button" className="btn primary" onClick={onAgain}>
                 Ride again

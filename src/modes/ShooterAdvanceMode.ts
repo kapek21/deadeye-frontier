@@ -17,6 +17,7 @@ import type { ProgressionSystem } from '../meta/systems';
 import type { ModeCallbacks } from './SniperDioramaMode';
 import { rankLabel } from '../data/meta';
 import { recoilKick } from '../game/deterministic-timing';
+import { getPlatform } from '../platform';
 
 /**
  * Shooter Advance — cover-to-cover, shares scoring/VFX/audio feel with diorama.
@@ -318,6 +319,7 @@ export class ShooterAdvanceMode {
     this.shotsFired += 1;
     this.kickX += kick.x;
     this.kickY += kick.y;
+    getPlatform().recordMove('shot', { x: this.aim.aimX, y: this.aim.aimY });
 
     const worldAimX = this.aim.aimX * this.app.screen.width - this.world.x;
     const worldAimY = this.aim.aimY * this.app.screen.height - this.world.y;

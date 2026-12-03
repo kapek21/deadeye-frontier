@@ -4,6 +4,8 @@ import type { EnemySpawner } from '../enemies/EnemySpawner';
 export class MissionObjectiveSystem {
   hostageSafe = true;
   defenseHold = true;
+  /** Range exam: first prop hit warns, second fails. */
+  propStrikes = 0;
 
   constructor(private config: MissionConfig) {}
 

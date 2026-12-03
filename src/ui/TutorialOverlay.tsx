@@ -13,7 +13,7 @@ const HINTS = [
   },
   {
     title: 'Click to fire',
-    body: 'Aim with the mouse (or finger) and click / tap FIRE. Miss a prop and Black Star fails you.',
+    body: 'Aim with the mouse (or finger) and click / tap FIRE. Hit a gallery prop once = warning; a second prop ends the exam.',
   },
 ];
 

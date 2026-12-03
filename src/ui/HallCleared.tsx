@@ -27,7 +27,7 @@ export function HallCleared({ cleared, next, hallScore, runTotal, autoContinue, 
           <p className="hint">Advancing…</p>
         ) : (
           <button type="button" className="btn primary" onClick={onContinue}>
-            Next hall
+            Next hall — tap to continue
           </button>
         )}
       </div>

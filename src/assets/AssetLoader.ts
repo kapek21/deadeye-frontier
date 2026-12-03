@@ -160,7 +160,15 @@ export class AssetLoader {
 
     const urls = new Set<string>();
 
-    for (const folder of Object.values(ARCHETYPE_FOLDER)) {
+    // Pack06-only archetypes (range targets) have peek/aim under pack06/targets —
+    // never request missing pack04 / enemies/{folder} legacy paths (those 404 in prod).
+    const PACK06_ONLY = new Set<EnemyArchetype>(['alien', 'decoy']);
+
+    for (const [archetype, folder] of Object.entries(ARCHETYPE_FOLDER) as [
+      EnemyArchetype,
+      string,
+    ][]) {
+      if (PACK06_ONLY.has(archetype)) continue;
       for (const pose of ['idle', 'aim', 'fire', 'hit', 'death', 'peek'] as EnemyPose[]) {
         const p4 = pack04Enemy(folder, pose);
         if (p4) urls.add(p4);

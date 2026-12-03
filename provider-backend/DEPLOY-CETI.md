@@ -27,6 +27,8 @@ SSH access required (gamedev host from BOS WhatsApp). Without SSH, stop after lo
 | deadeye-frontier | 43110 |
 | micro-racer | 43111 |
 
+Diamond Rush (dawniej Great Migration) i Armata — inny komputer, nie ten Mac. Nie deployować z tej maszyny.
+
 ## Steps
 
 1. `npm run build` in game → upload `dist/` to `public/<slug>/`

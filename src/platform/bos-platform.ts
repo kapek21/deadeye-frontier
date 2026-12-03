@@ -74,6 +74,11 @@ class PlatformImpl {
     if (this.bos) void this.bos.reportFinal(score);
   }
 
+  /** BOS-H4: append gameplay event for platform-side verification. */
+  recordMove(type: string, payload?: unknown): void {
+    this.bos?.recordMove(type, payload);
+  }
+
   onLaunchError(cb: (e: LaunchError) => void): () => void {
     this.errListeners.add(cb);
     if (this.launchErr) cb(this.launchErr);

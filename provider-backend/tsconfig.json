@@ -11,5 +11,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "scripts/**/*.mts"]
+  "include": ["src/**/*.ts", "api/**/*.ts", "scripts/**/*.mts"]
 }

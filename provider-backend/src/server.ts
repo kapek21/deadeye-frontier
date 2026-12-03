@@ -26,6 +26,8 @@ export function createApp(config: ProviderConfig): express.Express {
   const client = new BattleOfSkillsClient(config);
   const throttle = new SessionThrottle();
   setInterval(() => throttle.sweep(1000 * 60 * 60), 1000 * 60 * 10).unref();
-  app.use('/', createRouter({ config, client, throttle }));
+  const router = createRouter({ config, client, throttle });
+  app.use('/api', router);
+  app.use('/', router);
   return app;
 }

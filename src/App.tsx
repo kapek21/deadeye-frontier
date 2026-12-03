@@ -36,6 +36,7 @@ export default function App() {
     !platform.embedded && !studioCoverActive() && !gameRuntime.progression.state.tutorialSeen,
   );
   const [waitingHost, setWaitingHost] = useState(platform.embedded);
+  const [launchError, setLaunchError] = useState<string | null>(null);
   const autoAdvanceRef = useRef<number | null>(null);
 
   const clearAutoAdvance = () => {
@@ -121,10 +122,10 @@ export default function App() {
       setPendingNext(next);
       setScreen('hall-clear');
 
-      // Tournament / embedded: auto-advance so BoS timing stays fair
-      if (platform.embedded || playMode === 'tournament') {
+      // Local tournament test: gentle auto-advance; BoS requires an explicit tap
+      if (!platform.embedded && playMode === 'tournament') {
         clearAutoAdvance();
-        autoAdvanceRef.current = window.setTimeout(() => advanceToNextHall(next), 1600);
+        autoAdvanceRef.current = window.setTimeout(() => advanceToNextHall(next), 2800);
       }
     },
     [mission, hallParts, finishRun, platform.embedded, playMode, advanceToNextHall],
@@ -149,9 +150,17 @@ export default function App() {
     void p
       .ready()
       .then(() => {
+        setLaunchError(null);
         if (p.mode === 'bos') startTournament();
       })
-      .catch(() => undefined);
+      .catch((err: unknown) => {
+        setWaitingHost(false);
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Nie udało się autoryzować sesji z platformą.';
+        setLaunchError(msg === 'authorize_failed' ? 'Brak autoryzacji sesji BoS.' : msg);
+      });
   }, [startTournament]);
 
   useEffect(() => {
@@ -213,6 +222,14 @@ export default function App() {
                 </button>
               )}
             </div>
+          ) : launchError ? (
+            <div className="host-wait">
+              <h1>Deadeye Frontier</h1>
+              <p>{launchError}</p>
+              <p style={{ opacity: 0.75, fontSize: '0.9em' }}>
+                Zamknij grę i uruchom ponownie z panelu pojedynku.
+              </p>
+            </div>
           ) : (
             <MainMenu playMode={playMode} onTournament={startTournament} />
           )}
@@ -225,7 +242,7 @@ export default function App() {
           next={pendingNext}
           hallScore={lastHallScore}
           runTotal={runTotal}
-          autoContinue={platform.embedded || playMode === 'tournament'}
+          autoContinue={!platform.embedded && playMode === 'tournament'}
           onContinue={() => advanceToNextHall(pendingNext)}
         />
       )}

@@ -8,6 +8,7 @@ import { layoutForSlot, resolveCoverSlot } from '../environment/CoverSlots';
 import { getRangeHall, layoutForPort, portLocalBounds } from '../environment/RangeHalls';
 import { peekDelaySec } from '../game/deterministic-timing';
 import { propIndexForHall } from '../game/campaign';
+import { audio } from '../game/AudioSystem';
 import { DECOY_PROP_VARIANTS } from '../data/enemies';
 
 export type EnemyState = 'hidden' | 'peek' | 'aim' | 'fire' | 'hit' | 'dead';
@@ -148,8 +149,10 @@ export class EnemyEntity {
   }
 
   setState(s: EnemyState): void {
+    const from = this.state;
     this.state = s;
     this.exposed = s === 'peek' || s === 'aim' || s === 'fire';
+    if (this.rangeTarget && from === 'hidden' && s === 'peek') audio.peek();
     const animMap: Record<EnemyState, AnimName> = {
       hidden: 'idle',
       peek: 'peek',
