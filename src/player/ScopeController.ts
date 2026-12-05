@@ -8,8 +8,11 @@ export class ScopeController {
   private cooldown = 0;
   private holdTime = 0;
 
-  /** Western Sniper style magnification through the glass. */
-  readonly adsZoom = 2.55;
+  /**
+   * ADS magnification. Far diorama / sniper: ~2.5.
+   * Close range halls: keep ~1 (no camera shove — peeks are already nearby).
+   */
+  adsZoom = 2.55;
 
   setScoped(on: boolean): void {
     if (this.cooldown > 0 && on) return;
@@ -23,6 +26,8 @@ export class ScopeController {
 
   /** Glass far enough in to commit (forgiving — snappy Western Sniper). */
   get readyToFire(): boolean {
+    // Range (adsZoom≈1): scoped flag alone is enough — no wait for pull-in.
+    if (this.adsZoom <= 1.15) return this.scoped || this.holdTime >= 0;
     return this.scoped && (this.zoom >= 1.25 || this.holdTime >= 0.08);
   }
 

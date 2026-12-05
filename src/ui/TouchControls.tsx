@@ -2,10 +2,12 @@ import { touchBridge } from '../player/TouchBridge';
 
 interface Props {
   advance?: boolean;
+  /** Range gallery: click-to-fire only — no hold-AIM. */
+  range?: boolean;
 }
 
 /** On-screen controls for phones/tablets. Hidden on wide desktops via CSS. */
-export function TouchControls({ advance }: Props) {
+export function TouchControls({ advance, range }: Props) {
   return (
     <div className="touch-controls" aria-label="Touch controls">
       <div className="touch-left">
@@ -32,7 +34,7 @@ export function TouchControls({ advance }: Props) {
               ▶
             </button>
           </>
-        ) : (
+        ) : range ? null : (
           <button
             type="button"
             className="touch-btn scope"
@@ -63,18 +65,9 @@ export function TouchControls({ advance }: Props) {
             e.preventDefault();
             touchBridge.reloadQueued = true;
           }}
+          aria-label="Reload"
         >
-          R
-        </button>
-        <button
-          type="button"
-          className="touch-btn"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            touchBridge.powerQueued = true;
-          }}
-        >
-          E
+          RELOAD
         </button>
         <button
           type="button"

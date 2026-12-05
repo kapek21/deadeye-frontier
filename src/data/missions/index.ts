@@ -1,7 +1,7 @@
 import type { MissionConfig } from '../../types/game';
 
 export const MISSIONS: MissionConfig[] = [
-  // ── Black Star Bureau — training range campaign (MIB-on-the-frontier) ──
+  // ── Black Star Bureau — one exam run walks all five halls ──
   {
     id: 'range-01-bureau',
     name: 'L1 · Bureau Basement',
@@ -12,23 +12,23 @@ export const MISSIONS: MissionConfig[] = [
     timeParSec: 75,
     supportsLeaderboard: true,
     heroId: 'cole',
-    description: 'Long gallery exam. Shoot green xenos. Hold fire on settlers.',
+    description: 'Tutorial hall. Xenos + clay jugs / balloons. Spare the props.',
     waves: [
       {
         id: 'b1',
         enemies: [
-          { archetype: 'alien', slot: 0, depth: 0.55 },
-          { archetype: 'alien', slot: 4, depth: 0.55 },
-          { archetype: 'decoy', slot: 2, depth: 0.28 },
+          { archetype: 'alien', slot: 0, depth: 0.55, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 2, depth: 0.28, propVariant: 'prop_jug' },
+          { archetype: 'alien', slot: 4, depth: 0.55, alienVariant: 'brute' },
         ],
       },
       {
         id: 'b2',
         delayMs: 700,
         enemies: [
-          { archetype: 'alien', slot: 1, depth: 0.4 },
-          { archetype: 'decoy', slot: 3, depth: 0.4 },
-          { archetype: 'alien', slot: 2, depth: 0.28, priority: true },
+          { archetype: 'alien', slot: 1, depth: 0.4, alienVariant: 'brute' },
+          { archetype: 'decoy', slot: 3, depth: 0.4, propVariant: 'prop_balloon' },
+          { archetype: 'alien', slot: 2, depth: 0.28, priority: true, alienVariant: 'outlaw' },
         ],
       },
     ],
@@ -43,24 +43,25 @@ export const MISSIONS: MissionConfig[] = [
     timeParSec: 70,
     supportsLeaderboard: true,
     heroId: 'ada',
-    description: 'Closer ports, faster peeks. Lantern haze hides the tell.',
+    description: 'Closer booths. Bottles & jugs as bystanders; faster peeks.',
     waves: [
       {
         id: 's1',
         enemies: [
-          { archetype: 'alien', slot: 0, depth: 0.7 },
-          { archetype: 'decoy', slot: 5, depth: 0.7 },
-          { archetype: 'alien', slot: 4, depth: 0.48 },
+          { archetype: 'alien', slot: 0, depth: 0.7, alienVariant: 'brute' },
+          { archetype: 'decoy', slot: 5, depth: 0.7, propVariant: 'prop_bottle' },
+          { archetype: 'alien', slot: 4, depth: 0.48, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 2, depth: 0.32, propVariant: 'prop_jug' },
         ],
       },
       {
         id: 's2',
         delayMs: 500,
         enemies: [
-          { archetype: 'alien', slot: 1, depth: 0.48, priority: true },
-          { archetype: 'decoy', slot: 3, depth: 0.32 },
-          { archetype: 'alien', slot: 2, depth: 0.32 },
-          { archetype: 'alien', slot: 0, depth: 0.7 },
+          { archetype: 'alien', slot: 1, depth: 0.48, priority: true, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 3, depth: 0.32, propVariant: 'prop_can' },
+          { archetype: 'alien', slot: 2, depth: 0.32, alienVariant: 'brute' },
+          { archetype: 'alien', slot: 5, depth: 0.7, alienVariant: 'outlaw' },
         ],
       },
     ],
@@ -75,25 +76,25 @@ export const MISSIONS: MissionConfig[] = [
     timeParSec: 65,
     supportsLeaderboard: true,
     heroId: 'cole',
-    description: 'Dark timber ports. Far vanishing-point aliens are tiny — stay calm.',
+    description: 'Dark timber ports. Tin cans + far vanishing-point aliens.',
     waves: [
       {
         id: 'm1',
         enemies: [
-          { archetype: 'alien', slot: 0, depth: 0.5 },
-          { archetype: 'alien', slot: 4, depth: 0.5 },
-          { archetype: 'decoy', slot: 2, depth: 0.22 },
+          { archetype: 'alien', slot: 0, depth: 0.5, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 2, depth: 0.22, propVariant: 'prop_can' },
+          { archetype: 'alien', slot: 4, depth: 0.5, alienVariant: 'brute' },
         ],
       },
       {
         id: 'm2',
         delayMs: 400,
         enemies: [
-          { archetype: 'decoy', slot: 1, depth: 0.35 },
-          { archetype: 'alien', slot: 2, depth: 0.22, priority: true },
-          { archetype: 'alien', slot: 3, depth: 0.35 },
-          { archetype: 'decoy', slot: 0, depth: 0.5 },
-          { archetype: 'alien', slot: 4, depth: 0.5 },
+          { archetype: 'decoy', slot: 1, depth: 0.35, propVariant: 'prop_bottle' },
+          { archetype: 'alien', slot: 2, depth: 0.22, priority: true, alienVariant: 'brute' },
+          { archetype: 'alien', slot: 3, depth: 0.35, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 0, depth: 0.5, propVariant: 'prop_jug' },
+          { archetype: 'alien', slot: 4, depth: 0.5, alienVariant: 'outlaw' },
         ],
       },
     ],
@@ -108,26 +109,26 @@ export const MISSIONS: MissionConfig[] = [
     timeParSec: 70,
     supportsLeaderboard: true,
     heroId: 'nia',
-    description: 'Sideshow chaos. Doubles and decoys in brass-neon booths.',
+    description: 'Sideshow chaos. Balloons everywhere + double peeks.',
     waves: [
       {
         id: 'c1',
         enemies: [
-          { archetype: 'alien', slot: 0, depth: 0.6 },
-          { archetype: 'alien', slot: 5, depth: 0.72 },
-          { archetype: 'decoy', slot: 2, depth: 0.26 },
-          { archetype: 'alien', slot: 3, depth: 0.38 },
+          { archetype: 'alien', slot: 0, depth: 0.6, alienVariant: 'brute' },
+          { archetype: 'alien', slot: 5, depth: 0.72, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 2, depth: 0.26, propVariant: 'prop_balloon' },
+          { archetype: 'alien', slot: 3, depth: 0.38, alienVariant: 'brute' },
         ],
       },
       {
         id: 'c2',
         delayMs: 350,
         enemies: [
-          { archetype: 'decoy', slot: 1, depth: 0.42 },
-          { archetype: 'alien', slot: 4, depth: 0.5, priority: true },
-          { archetype: 'decoy', slot: 5, depth: 0.72 },
-          { archetype: 'alien', slot: 2, depth: 0.26 },
-          { archetype: 'alien', slot: 0, depth: 0.6 },
+          { archetype: 'decoy', slot: 1, depth: 0.42, propVariant: 'prop_jug' },
+          { archetype: 'alien', slot: 4, depth: 0.5, priority: true, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 5, depth: 0.72, propVariant: 'prop_can' },
+          { archetype: 'alien', slot: 2, depth: 0.26, alienVariant: 'brute' },
+          { archetype: 'alien', slot: 0, depth: 0.6, alienVariant: 'outlaw' },
         ],
       },
     ],
@@ -142,36 +143,36 @@ export const MISSIONS: MissionConfig[] = [
     timeParSec: 90,
     supportsLeaderboard: true,
     heroId: 'cole',
-    description: 'Final exam. Mixed ports + boss at the vanishing point.',
+    description: 'Final exam. Mixed props + xeno brute at the vanishing point.',
     waves: [
       {
         id: 'v1',
         enemies: [
-          { archetype: 'alien', slot: 0, depth: 0.55 },
-          { archetype: 'decoy', slot: 1, depth: 0.4 },
-          { archetype: 'alien', slot: 3, depth: 0.4 },
-          { archetype: 'decoy', slot: 4, depth: 0.55 },
+          { archetype: 'alien', slot: 0, depth: 0.55, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 1, depth: 0.4, propVariant: 'prop_jug' },
+          { archetype: 'alien', slot: 3, depth: 0.4, alienVariant: 'brute' },
+          { archetype: 'decoy', slot: 4, depth: 0.55, propVariant: 'prop_bottle' },
         ],
       },
       {
         id: 'v2',
         delayMs: 400,
         enemies: [
-          { archetype: 'alien', slot: 1, depth: 0.4 },
-          { archetype: 'alien', slot: 3, depth: 0.4 },
+          { archetype: 'alien', slot: 1, depth: 0.4, alienVariant: 'brute' },
+          { archetype: 'alien', slot: 3, depth: 0.4, alienVariant: 'outlaw' },
           { archetype: 'boss', slot: 2, depth: 0.18, priority: true },
-          { archetype: 'decoy', slot: 0, depth: 0.55 },
+          { archetype: 'decoy', slot: 0, depth: 0.55, propVariant: 'prop_balloon' },
         ],
       },
       {
         id: 'v3',
         delayMs: 500,
         enemies: [
-          { archetype: 'alien', slot: 0, depth: 0.55 },
-          { archetype: 'alien', slot: 4, depth: 0.55 },
-          { archetype: 'decoy', slot: 2, depth: 0.18 },
-          { archetype: 'alien', slot: 1, depth: 0.4, priority: true },
-          { archetype: 'alien', slot: 3, depth: 0.4 },
+          { archetype: 'alien', slot: 0, depth: 0.55, alienVariant: 'brute' },
+          { archetype: 'alien', slot: 4, depth: 0.55, alienVariant: 'outlaw' },
+          { archetype: 'decoy', slot: 2, depth: 0.18, propVariant: 'prop_can' },
+          { archetype: 'alien', slot: 1, depth: 0.4, priority: true, alienVariant: 'outlaw' },
+          { archetype: 'alien', slot: 3, depth: 0.4, alienVariant: 'brute' },
         ],
       },
     ],

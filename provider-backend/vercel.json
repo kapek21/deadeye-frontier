@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "",
+  "routes": [
+    { "src": "^/health$", "dest": "/api/health" },
+    { "src": "^/authorize$", "dest": "/api/authorize" },
+    { "src": "^/score$", "dest": "/api/score" }
+  ]
+}

@@ -2,7 +2,9 @@
 
 Pivot od Dust Town cover peeks. Nowa gra = **sale ćwiczebne** jak Men in Black na Dzikim Zachodzie: długa perspektywa, stałe porty/ekrany, cele wyskakują w ramach.
 
-**Cel Pack 06:** 5 sal (poziomy) + cele alien/civilian w portach.
+**Cel Pack 06:** 5 sal (poziomy) + cele **alien / gallery props** w portach.
+
+> Bystandery to **NIE ludzie** — dzban, balon, butelka, puszka (jak propsy na strzelnicy).
 
 Skopiuj blok poniżej do Lovable.
 
@@ -16,7 +18,7 @@ Men-in-Black shooting exams on the frontier. Player stands at the SOUTH end of a
 
 RULES OF THE WORLD
 - Shoot ALIEN targets (green western-xeno outlaws)
-- Do NOT shoot INNOCENT settlers (human civilians)
+- Do NOT shoot BYSTANDER PROPS (clay jug, balloon, bottle, tin can — NEVER people / settlers / kids)
 - Ports are empty until a target peeks, then aim
 
 STYLE LOCK
@@ -24,8 +26,8 @@ STYLE LOCK
 - Same warm paint language as previous Deadeye packs
 - Transparent PNG for targets; hall keyarts as JPG 1920×900
 - One-point perspective down the hall (long corridor / gallery)
-- Target canvas 512×768; feet/base near BOTTOM; face camera
-- Clean alpha, no baked full hall behind the character
+- Target canvas 512×768; base near BOTTOM; face camera
+- Clean alpha, no baked full hall behind the object/character
 - Filenames: lowercase_underscores
 
 ZIP root:
@@ -69,7 +71,7 @@ Also:
   pack06/ref/port_overlay_guide.png — numbered port markers on bureau hall (dev only)
 
 ═══════════════════════════════════════
-B) TARGETS — alien + decoy (peek + aim)
+B) TARGETS — alien + prop bystanders (peek + aim)
 ═══════════════════════════════════════
 Hostile (shoot):
   pack06/targets/alien/xeno_outlaw_peek.png
@@ -77,23 +79,30 @@ Hostile (shoot):
   pack06/targets/alien/xeno_brute_peek.png   (bigger, for vault boss-adjacent)
   pack06/targets/alien/xeno_brute_aim.png
 
-Innocent (do NOT shoot):
-  pack06/targets/decoy/innocent_settler_peek.png
-  pack06/targets/decoy/innocent_settler_aim.png
-  pack06/targets/decoy/innocent_kid_peek.png  (optional, high-stakes read)
-  pack06/targets/decoy/innocent_kid_aim.png
+Bystander props (do NOT shoot — NEVER humans):
+  pack06/targets/decoy/prop_jug_peek.png
+  pack06/targets/decoy/prop_jug_aim.png
+  pack06/targets/decoy/prop_balloon_peek.png
+  pack06/targets/decoy/prop_balloon_aim.png
+  pack06/targets/decoy/prop_bottle_peek.png
+  pack06/targets/decoy/prop_bottle_aim.png
+  pack06/targets/decoy/prop_can_peek.png
+  pack06/targets/decoy/prop_can_aim.png
 
 Pose rules:
-- peek = head/shoulders rising into the dark port frame
-- aim = more committed; alien shows weapon / claw; decoy shows empty hands / fear
-- Alien: green/olive skin, western hat or bandolier — readable as NON-HUMAN at 64px
-- Decoy: clearly human settler, warm skin, no weapon
+- peek = rising into the dark port frame (partial reveal)
+- aim = more committed / fully visible in the port
+- Alien: green/olive skin, western hat or bandolier — readable as NON-HUMAN at 64px; aim shows weapon/claw
+- Props: western gallery props only — clay jug, red balloon on string, green bottle, tin can
+- Prop "aim" = same object nudged slightly higher / more centered (still a prop, not a person)
 - Soft contact shadow at port lip
 - Transparent; designed to sit INSIDE a dark rectangular port
+- NO human faces, settlers, kids, or silhouettes that look like people
 
 ═══════════════════════════════════════
 C) DO NOT SHIP
 ═══════════════════════════════════════
+- Human civilians / settlers / kids as decoys
 - Full Dust Town street scenes
 - Modern optics / red-dot sights
 - Multi-frame animation strips
@@ -101,7 +110,8 @@ C) DO NOT SHIP
 - Free-standing characters in the open hallway center
 
 PAGE UX
-Export a single ZIP: deadeye_frontier_pack06_ranges.zip
+Build a simple asset gallery page: show each hall keyart + each target PNG on a dark port-frame mock.
+Export button / download for ZIP: deadeye_frontier_pack06_ranges.zip
 ```
 
 ---
@@ -117,4 +127,4 @@ Export a single ZIP: deadeye_frontier_pack06_ranges.zip
 | 5 | `range-vault` | Black Star Vault | finał + boss |
 
 Ścieżki keyartów w silniku:
-`public/assets/lovable/biomes/range/range_{bureau,saloon,mine,carnival,vault}.jpg`
+`public/assets/lovable/pack06/halls/range_{bureau,saloon,mine,carnival,vault}.jpg`

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { gameRuntime } from '../game/GameRuntime';
 import { assetLoader } from '../assets/AssetLoader';
 import type { MissionConfig, ScoreBreakdown } from '../types/game';
+import { getPlatform } from '../platform';
 import { TouchControls } from './TouchControls';
+import { RangeHowToOverlay } from './RangeHowToOverlay';
 
 interface Props {
   mission: MissionConfig;
@@ -15,6 +17,18 @@ export function GameCanvas({ mission, onResults }: Props) {
   onResultsRef.current = onResults;
   const [loading, setLoading] = useState(!assetLoader.ready);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const platform = getPlatform();
+  const needsRangeHowTo =
+    mission.missionType === 'range' &&
+    (platform.embedded || platform.mode === 'bos') &&
+    !gameRuntime.progression.state.tutorialSeen;
+  const [rangeHowTo, setRangeHowTo] = useState(needsRangeHowTo);
+
+  useEffect(() => {
+    if (gameRuntime.mode && 'setFireGate' in gameRuntime.mode) {
+      (gameRuntime.mode as { setFireGate: (allow: boolean) => void }).setFireGate(!rangeHowTo);
+    }
+  }, [rangeHowTo, loading]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -31,6 +45,9 @@ export function GameCanvas({ mission, onResults }: Props) {
         if (cancelled) return;
         setLoading(false);
         gameRuntime.startMission(mission, (r, f) => onResultsRef.current(r, f));
+        if (rangeHowTo && gameRuntime.mode && 'setFireGate' in gameRuntime.mode) {
+          (gameRuntime.mode as { setFireGate: (allow: boolean) => void }).setFireGate(false);
+        }
       } catch (err) {
         if (cancelled) return;
         setLoadError(err instanceof Error ? err.message : 'Failed to start mission');
@@ -60,12 +77,21 @@ export function GameCanvas({ mission, onResults }: Props) {
           <p>{loadError}</p>
         </div>
       )}
-      <TouchControls advance={mission.mode === 'advance'} />
-      {mission.missionType === 'hostage' && !loading && (
-        <div className="mission-banner">HOSTAGE — shoot the taker, not the civilian</div>
+      <TouchControls advance={mission.mode === 'advance'} range={mission.missionType === 'range'} />
+      {mission.missionType === 'range' && !loading && mission.campaign && (
+        <div className="mission-banner">
+          HALL {mission.campaign.index + 1}/{mission.campaign.total} · {mission.campaign.hallName}
+        </div>
       )}
-      {mission.missionType === 'range' && !loading && (
-        <div className="mission-banner">RANGE EXAM — shoot green xenos · hold fire on settlers</div>
+      {rangeHowTo && !loading && (
+        <RangeHowToOverlay
+          onDone={() => {
+            setRangeHowTo(false);
+            if (gameRuntime.mode && 'setFireGate' in gameRuntime.mode) {
+              (gameRuntime.mode as { setFireGate: (allow: boolean) => void }).setFireGate(true);
+            }
+          }}
+        />
       )}
     </div>
   );

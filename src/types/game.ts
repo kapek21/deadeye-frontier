@@ -21,7 +21,7 @@ export type EnemyArchetype =
   | 'boss'
   /** Training-range hostile (MIB alien target) */
   | 'alien'
-  /** Training-range innocent — do not shoot */
+  /** Training-range bystander prop (jug / balloon / …) — do not shoot */
   | 'decoy';
 
 export type PowerUpType =
@@ -41,6 +41,14 @@ export type RankId =
   | 'legendary_bounty'
   | 'deadeye_immortal';
 
+export interface MissionCampaignMeta {
+  id: string;
+  /** 0-based hall index within the exam. */
+  index: number;
+  total: number;
+  hallName: string;
+}
+
 export interface MissionConfig {
   id: string;
   name: string;
@@ -53,6 +61,8 @@ export interface MissionConfig {
   heroId: string;
   waves: EncounterWave[];
   description: string;
+  /** Set when this mission is one turn of a multi-hall exam. */
+  campaign?: MissionCampaignMeta;
 }
 
 export interface EncounterWave {
@@ -79,6 +89,10 @@ export interface WaveEnemy {
   coverSlot?: CoverSlotId;
   priority?: boolean;
   hpOverride?: number;
+  /** Gallery bystander prop file stem (jug / balloon / bottle / can). */
+  propVariant?: 'prop_jug' | 'prop_balloon' | 'prop_bottle' | 'prop_can';
+  /** Pack06 alien art — outlaw (default) or bulkier brute. */
+  alienVariant?: 'outlaw' | 'brute';
 }
 
 export interface EnemyConfig {

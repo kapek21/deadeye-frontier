@@ -27,7 +27,25 @@ export class EnemySpawner {
     this.root.removeChildren();
   }
 
-  spawn(req: SpawnRequest): EnemyEntity {
+  /** True if a living peek already owns this range port / cover slot. */
+  private slotOccupied(slot: number, coverSlot?: string | null): boolean {
+    return this.alive().some((e) => {
+      if (coverSlot) return e.coverSlot === coverSlot;
+      return e.slot === slot;
+    });
+  }
+
+  /** Pick a free port index for range halls (avoids two peeks in one window). */
+  private freeRangeSlot(preferred: number, hallPortCount: number): number | null {
+    if (!this.slotOccupied(preferred)) return preferred;
+    for (let i = 1; i < hallPortCount; i++) {
+      const cand = (preferred + i) % hallPortCount;
+      if (!this.slotOccupied(cand)) return cand;
+    }
+    return null;
+  }
+
+  spawn(req: SpawnRequest): EnemyEntity | null {
     const base = ENEMIES[req.enemy.archetype];
     const cfg = this.difficulty.scaleEnemy(base);
     if (req.enemy.hpOverride) cfg.hp = req.enemy.hpOverride;
@@ -38,10 +56,16 @@ export class EnemySpawner {
       cfg.reactionTimeMs = Math.round(cfg.reactionTimeMs * hall.tempo * 1.4);
     }
     const useDustCover = this.biome === 'dust-town' || this.biome === 'dust_town';
+    let slot = req.enemy.slot;
+    if (hall) {
+      const free = this.freeRangeSlot(req.enemy.slot, hall.ports.length);
+      if (free == null) return null; // all ports busy — skip rather than stack
+      slot = free;
+    }
     const entity = createEnemyFromArchetype(
       req.enemy.archetype,
       cfg,
-      req.enemy.slot,
+      slot,
       req.enemy.depth,
       this.width,
       this.height,
@@ -52,6 +76,8 @@ export class EnemySpawner {
       timingKey,
       req.waveIndex,
       req.spawnIndex,
+      req.enemy.propVariant,
+      req.enemy.alienVariant,
     );
     entity.startPeekSoon(peekDelaySec('initial', timingKey, !!hall));
     this.enemies.push(entity);
@@ -64,6 +90,11 @@ export class EnemySpawner {
 
   spawnWaveRequests(reqs: SpawnRequest[]): void {
     for (const r of reqs) this.spawn(r);
+  }
+
+  /** Still-alive peeks that haven't finished their one gallery appearance. */
+  activeRangeThreats(): EnemyEntity[] {
+    return this.alive().filter((e) => e.rangeTarget);
   }
 
   alive(): EnemyEntity[] {
@@ -80,7 +111,18 @@ export class EnemySpawner {
       e.update(dt, marked);
       if (e.state === 'fire') firing.push(e);
     }
+    this.purgeRetiredRange();
     return firing;
+  }
+
+  /** Tear down retired range sprites (keep stubs in `enemies` for wave bookkeeping). */
+  private purgeRetiredRange(): void {
+    for (const e of this.enemies) {
+      if (e.rangeTarget && !e.alive && e.view.parent) {
+        this.root.removeChild(e.view);
+        e.view.destroy({ children: true });
+      }
+    }
   }
 
   resize(w: number, h: number): void {
