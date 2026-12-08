@@ -21,9 +21,18 @@ interface Props {
   lockReplay?: boolean;
   onAgain: () => void;
   onMenu: () => void;
+  onReturnToDashboard?: () => void;
 }
 
-export function EndMissionResults({ results, failed, missionName, lockReplay, onAgain, onMenu }: Props) {
+export function EndMissionResults({
+  results,
+  failed,
+  missionName,
+  lockReplay,
+  onAgain,
+  onMenu,
+  onReturnToDashboard,
+}: Props) {
   const badge = RANK_BADGE[results.rank];
 
   return (
@@ -83,7 +92,15 @@ export function EndMissionResults({ results, failed, missionName, lockReplay, on
             <span>{results.noDamage ? 'No damage' : `Dmg ${results.damageTaken}`}</span>
           </div>
 
-          {lockReplay ? null : (
+          {lockReplay ? (
+            onReturnToDashboard ? (
+              <div className="actions">
+                <button type="button" className="btn primary" onClick={onReturnToDashboard}>
+                  Powrót do dashboardu
+                </button>
+              </div>
+            ) : null
+          ) : (
             <div className="actions">
               <button type="button" className="btn primary" onClick={onAgain}>
                 Ride again

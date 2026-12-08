@@ -253,6 +253,18 @@ export default function App() {
             failed={failed}
             missionName={examLabel}
             lockReplay={platform.mode === 'bos'}
+            onReturnToDashboard={() => {
+              const url = platform.getDashboardUrl() ?? 'https://battleofskills.com/app/dashboard';
+              try {
+                if (window.top && window.top !== window) {
+                  window.top.location.assign(url);
+                  return;
+                }
+              } catch {
+                // Cross-origin window.top access can throw; fallback below.
+              }
+              window.location.assign(url);
+            }}
             onAgain={() => onPlay()}
             onMenu={() => {
               clearAutoAdvance();

@@ -13,6 +13,7 @@ class PlatformApi {
   private readonly bos: BattleOfSkillsSession | null = null;
   private readonly bosParamsMissing: string[] | null = null;
   private opponent: string | null = null;
+  private readonly dashboardUrl: string | null;
 
   constructor() {
     const detection = detectBattleOfSkillsLaunch();
@@ -34,6 +35,11 @@ class PlatformApi {
       this.embedded = false;
       this.metabot = null;
     }
+    this.dashboardUrl = this.resolveDashboardUrl();
+  }
+
+  getDashboardUrl(): string | null {
+    return this.dashboardUrl;
   }
 
   opponentName(): string | null {
@@ -106,6 +112,30 @@ class PlatformApi {
   private fail(e: LaunchError): void {
     this.launchErr = e;
     for (const cb of this.errListeners) cb(e);
+  }
+
+  private resolveDashboardUrl(): string | null {
+    if (typeof window === 'undefined') return null;
+    const q = new URLSearchParams(window.location.search);
+    const candidates = [
+      q.get('integrationBaseUrl'),
+      q.get('integration_base_url'),
+      q.get('apiBaseUrl'),
+      q.get('api_base_url'),
+      q.get('parentOrigin'),
+      document.referrer,
+    ].filter((v): v is string => Boolean(v && v.trim()));
+    for (const raw of candidates) {
+      try {
+        const u = new URL(raw);
+        if (u.protocol === 'http:' || u.protocol === 'https:') {
+          return `${u.origin}/app/dashboard`;
+        }
+      } catch {
+        // Skip malformed candidate.
+      }
+    }
+    return this.mode === 'bos' ? 'https://battleofskills.com/app/dashboard' : null;
   }
 }
 

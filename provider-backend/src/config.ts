@@ -42,8 +42,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ProviderConfig
     integrationAllowedHosts: csv(env.INTEGRATION_ALLOWED_HOSTS).length
       ? csv(env.INTEGRATION_ALLOWED_HOSTS)
       : isProduction
-        ? ['battleofskills.com', 'bos.bitbatle.com']
-        : ['battleofskills.com', 'bos.bitbatle.com', 'localhost', '127.0.0.1'],
+        ? ['battleofskills.com']
+        : ['battleofskills.com', 'localhost', '127.0.0.1'],
     requireHttps: bool(env.REQUIRE_HTTPS, isProduction),
     upstreamTimeoutMs: Number(env.UPSTREAM_TIMEOUT_MS) || 8000,
     upstreamMaxRetries: Number(env.UPSTREAM_MAX_RETRIES) || 2,

@@ -36,7 +36,7 @@ Diamond Rush (dawniej Great Migration) i Armata — inny komputer, nie ten Mac. 
 3. Production `.env`:
    - real `PROVIDER_KEY` / `SHARED_SECRET` from panel Gry zewnętrzne
    - `GAME_ORIGINS=https://bos-games.bitbatle.com`
-   - `INTEGRATION_ALLOWED_HOSTS=bos.bitbatle.com,battleofskills.com`
+   - `INTEGRATION_ALLOWED_HOSTS=battleofskills.com,battleofskills.com`
    - `REQUIRE_HTTPS=true`
    - unique `PORT`
 4. Reverse-proxy or same-origin path so the game can set `VITE_PROVIDER_BACKEND_URL` at **build time** to the public backend URL (e.g. `https://bos-games.bitbatle.com/api/<slug>` or dedicated port behind nginx).
