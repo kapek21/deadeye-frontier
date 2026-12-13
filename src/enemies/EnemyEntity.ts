@@ -97,8 +97,6 @@ export class EnemyEntity {
 
     // Port clip masks were making peeks invisible under Pixi 8 stencil quirks
     // (renderable=false / alpha=0 emptied the mask). Size peeks to the opening instead.
-    void opts.portMask;
-
     // Soft contact shadow — skip for cover/range peeks (baked into art)
     if (!this.coverSlot && !this.rangeTarget) {
       const shadow = new Graphics();

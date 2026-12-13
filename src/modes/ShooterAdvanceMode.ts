@@ -329,7 +329,6 @@ export class ShooterAdvanceMode {
 
     this.vfx.play('muzzle', this.aim.aimX * this.app.screen.width, this.aim.aimY * this.app.screen.height, 0.5);
 
-    let hits = 0;
     for (const e of this.spawner.alive()) {
       if (e.view.x > this.playerX + 40) e.exposed = true;
       const nx = worldAimX / w;
@@ -346,10 +345,8 @@ export class ShooterAdvanceMode {
       this.vfx.play('hit', e.view.x + this.world.x, e.view.y - 30 + this.world.y, 0.6);
       if (result.headshot) audio.headshot();
       else audio.hit();
-      hits += 1;
       if (!pierce) break;
     }
-    void hits;
   }
 
   private syncHud(): void {
