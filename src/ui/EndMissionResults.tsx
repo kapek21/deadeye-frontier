@@ -19,6 +19,8 @@ interface Props {
   failed?: string;
   missionName: string;
   lockReplay?: boolean;
+  saveState?: 'idle' | 'saving' | 'ok' | 'error';
+  onRetrySave?: () => void;
   onAgain: () => void;
   onMenu: () => void;
   onReturnToDashboard?: () => void;
@@ -29,6 +31,8 @@ export function EndMissionResults({
   failed,
   missionName,
   lockReplay,
+  saveState = 'idle',
+  onRetrySave,
   onAgain,
   onMenu,
   onReturnToDashboard,
@@ -91,6 +95,19 @@ export function EndMissionResults({
             <span>{results.clearTimeSec.toFixed(1)}s</span>
             <span>{results.noDamage ? 'No damage' : `Dmg ${results.damageTaken}`}</span>
           </div>
+
+          {saveState === 'saving' ? <p className="fail-reason">Zapisywanie wyniku…</p> : null}
+          {saveState === 'ok' ? <p className="fail-reason">Wynik zapisany</p> : null}
+          {saveState === 'error' ? (
+            <div className="actions">
+              <p className="fail-reason">Nie udało się zapisać wyniku.</p>
+              {onRetrySave ? (
+                <button type="button" className="btn primary" onClick={onRetrySave}>
+                  Spróbuj ponownie
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           {lockReplay ? (
             onReturnToDashboard ? (

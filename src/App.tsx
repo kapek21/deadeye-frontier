@@ -5,7 +5,7 @@ import { EndMissionResults } from './ui/EndMissionResults';
 import { HallCleared } from './ui/HallCleared';
 import { TutorialOverlay } from './ui/TutorialOverlay';
 import { gameRuntime } from './game/GameRuntime';
-import { getPlatform } from './platform';
+import { getPlatform, type RunMeta } from './platform';
 import { detectPlayMode, type PlayMode } from './game/play-mode';
 import {
   isRangeExamMission,
@@ -28,6 +28,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('menu');
   const [mission, setMission] = useState<MissionConfig | null>(null);
   const [results, setResults] = useState<ScoreBreakdown | null>(null);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'ok' | 'error'>('idle');
+  const lastFinalRef = useRef<{ score: number; meta: RunMeta } | null>(null);
   const [failed, setFailed] = useState<string | undefined>();
   const [hallParts, setHallParts] = useState<ScoreBreakdown[]>([]);
   const [pendingNext, setPendingNext] = useState<MissionConfig | null>(null);
@@ -73,17 +75,31 @@ export default function App() {
       setResults(merged);
       setFailed(fail);
       setScreen('results');
-      getPlatform().reportFinal(merged.total, {
+      const meta = {
         won: !fail,
-        maxCombo: 0,
-        kills: 0,
-        shotsFired: 0,
+        // Best-effort from ScoreBreakdown (full shot/kill counters live in ScoreSystem).
+        maxCombo: Math.max(0, Math.round(merged.combo)),
+        kills: Math.max(0, Math.round(merged.base / 100)),
+        shotsFired: Math.max(
+          0,
+          merged.accuracy > 0 ? Math.round(merged.base / Math.max(merged.accuracy, 0.05)) : 0,
+        ),
         civiliansSaved:
           fail?.toLowerCase().includes('prop') || fail?.toLowerCase().includes('civilian')
             ? 0
             : 1,
         durationMs: Math.round(merged.clearTimeSec * 1000),
-      });
+      };
+      lastFinalRef.current = { score: merged.total, meta };
+      if (getPlatform().mode === 'bos') {
+        setSaveState('saving');
+        void getPlatform()
+          .reportFinal(merged.total, meta)
+          .then((ok) => setSaveState(ok ? 'ok' : 'error'));
+      } else {
+        void getPlatform().reportFinal(merged.total, meta);
+        setSaveState('idle');
+      }
     },
     [],
   );
@@ -253,6 +269,15 @@ export default function App() {
             failed={failed}
             missionName={examLabel}
             lockReplay={platform.mode === 'bos'}
+            saveState={platform.mode === 'bos' ? saveState : 'idle'}
+            onRetrySave={() => {
+              const last = lastFinalRef.current;
+              if (!last) return;
+              setSaveState('saving');
+              void getPlatform()
+                .reportFinal(last.score, last.meta)
+                .then((ok) => setSaveState(ok ? 'ok' : 'error'));
+            }}
             onReturnToDashboard={() => {
               const url = platform.getDashboardUrl() ?? 'https://battleofskills.com/app/dashboard';
               try {

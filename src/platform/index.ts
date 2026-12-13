@@ -86,9 +86,10 @@ class PlatformApi {
     this.bos?.reportPartial(score);
   }
 
-  reportFinal(score: number, meta: RunMeta): void {
-    if (this.bos) void this.bos.reportFinal(score);
+  reportFinal(score: number, meta: RunMeta): Promise<boolean> {
     this.metabot?.reportFinal(score, meta);
+    if (this.bos) return this.bos.reportFinal(score);
+    return Promise.resolve(true);
   }
 
   recordMove(type: string, payload?: unknown): void {

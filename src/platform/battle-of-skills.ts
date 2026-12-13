@@ -183,8 +183,8 @@ export class BattleOfSkillsSession {
     void this.send(score, false);
   }
 
-  async reportFinal(score: number): Promise<void> {
-    if (this.closed) return;
+  async reportFinal(score: number): Promise<boolean> {
+    if (this.closed) return true;
     this.recordMove('score_final', { score: Math.max(0, Math.round(score)) });
     await this.flushMoves();
     let accepted = false;
@@ -196,6 +196,7 @@ export class BattleOfSkillsSession {
       }
     }
     if (accepted) this.lockAttempt();
+    return accepted;
   }
 
   private journalSlice(): BosMoveEvent[] {
@@ -282,12 +283,7 @@ export class BattleOfSkillsSession {
       if (json?.closed || res.status === 409 || res.status === 410) this.closed = true;
       const accepted = res.ok || res.status === 409;
       if (accepted) {
-        const reported =
-          typeof json?.score === 'number'
-            ? json.score
-            : this.authoritative
-              ? rounded
-              : rounded;
+        const reported = typeof json?.score === 'number' ? json.score : rounded;
         this.notifyParent(reported, finished);
       }
       return accepted;
