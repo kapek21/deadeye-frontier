@@ -168,19 +168,28 @@ export const ENEMIES: Record<string, EnemyConfig> = {
   },
   decoy: {
     id: 'decoy',
-    name: 'Innocent Settler',
+    name: 'Gallery Prop',
     archetype: 'decoy',
     hp: 1,
     reactionTimeMs: 2600,
     coverPreference: 0.5,
     threatValue: 0,
     baseScore: 0,
-    color: 0xe8c4a0,
-    scale: 0.95,
+    // Same pulp-xeno greens as aliens — reads as a real gallery target
+    color: 0x84cc16,
+    scale: 0.9,
     hasWeakPoint: false,
     hasShield: false,
     moves: false,
   },
 };
+
+/** Range “bystanders” — do not shoot (props, not people). */
+export const DECOY_PROP_VARIANTS = ['prop_jug', 'prop_balloon', 'prop_bottle', 'prop_can'] as const;
+export type DecoyPropVariant = (typeof DECOY_PROP_VARIANTS)[number];
+
+/** Pack06 hostile looks — mix across halls so peeks don’t all read as one face. */
+export const ALIEN_VARIANTS = ['outlaw', 'brute'] as const;
+export type AlienVariant = (typeof ALIEN_VARIANTS)[number];
 
 export const ENEMY_LIST = Object.values(ENEMIES);

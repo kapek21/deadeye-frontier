@@ -121,9 +121,21 @@ export class AudioSystem {
     this.tone(520, 0.04, 'triangle', 0.06);
   }
 
+  /** Distant muffled crack — distinct from player gunshot. */
   enemyFire(): void {
-    this.noise(0.08, 0.18, 1400);
-    this.tone(150, 0.12, 'square', 0.12, 70);
+    this.noise(0.16, 0.14, 520);
+    this.tone(72, 0.22, 'triangle', 0.07, 38);
+    this.tone(140, 0.08, 'sine', 0.04, 90);
+  }
+
+  /** Quiet gallery peek — range targets surfacing in a port. */
+  peek(): void {
+    this.noise(0.035, 0.05, 2400);
+    this.tone(420, 0.05, 'sine', 0.035, 300);
+  }
+
+  spawn(): void {
+    this.tone(260, 0.04, 'triangle', 0.03, 180);
   }
 
   damage(): void {

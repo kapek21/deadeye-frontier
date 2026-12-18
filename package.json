@@ -12,14 +12,12 @@
     "atlases": "node scripts/build-atlases.mjs"
   },
   "dependencies": {
-    "howler": "^2.2.4",
     "pixi.js": "^8.19.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
-    "@types/howler": "^2.2.13",
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",

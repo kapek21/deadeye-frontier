@@ -17,6 +17,7 @@ import type { ProgressionSystem } from '../meta/systems';
 import type { ModeCallbacks } from './SniperDioramaMode';
 import { rankLabel } from '../data/meta';
 import { recoilKick } from '../game/deterministic-timing';
+import { getPlatform } from '../platform';
 
 /**
  * Shooter Advance — cover-to-cover, shares scoring/VFX/audio feel with diorama.
@@ -103,6 +104,7 @@ export class ShooterAdvanceMode {
     this.app.stage.addChild(this.vfx.root);
     this.app.stage.addChild(this.crosshair);
     this.app.stage.addChild(this.hud.root);
+    this.hud.resize(w, h);
 
     this.health.reset(this.hero.id === 'flint' ? 4 : 3);
     this.elapsed = 0;
@@ -149,6 +151,7 @@ export class ShooterAdvanceMode {
   }
 
   private tick = (): void => {
+    this.hud.resize(this.app.screen.width, this.app.screen.height);
     if (!this.running || !this.loop.sm.isActive) {
       this.syncHud();
       return;
@@ -316,6 +319,7 @@ export class ShooterAdvanceMode {
     this.shotsFired += 1;
     this.kickX += kick.x;
     this.kickY += kick.y;
+    getPlatform().recordMove('shot', { x: this.aim.aimX, y: this.aim.aimY });
 
     const worldAimX = this.aim.aimX * this.app.screen.width - this.world.x;
     const worldAimY = this.aim.aimY * this.app.screen.height - this.world.y;
@@ -325,7 +329,6 @@ export class ShooterAdvanceMode {
 
     this.vfx.play('muzzle', this.aim.aimX * this.app.screen.width, this.aim.aimY * this.app.screen.height, 0.5);
 
-    let hits = 0;
     for (const e of this.spawner.alive()) {
       if (e.view.x > this.playerX + 40) e.exposed = true;
       const nx = worldAimX / w;
@@ -342,10 +345,8 @@ export class ShooterAdvanceMode {
       this.vfx.play('hit', e.view.x + this.world.x, e.view.y - 30 + this.world.y, 0.6);
       if (result.headshot) audio.headshot();
       else audio.hit();
-      hits += 1;
       if (!pierce) break;
     }
-    void hits;
   }
 
   private syncHud(): void {

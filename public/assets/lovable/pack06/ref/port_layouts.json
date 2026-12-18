@@ -1,0 +1,43 @@
+{
+  "canvas": [1920, 900],
+  "coordinates": "Pixel bounding boxes of the empty inner openings, [left, top, right, bottom]. Octagon and arch corners stay inside their frames; clip sprites to the opening silhouette. Numbers run left to right.",
+  "halls": {
+    "range_bureau": [
+      {"position": "left_near", "shape": "octagon", "box": [271, 291, 416, 533]},
+      {"position": "left_mid", "shape": "octagon", "box": [551, 354, 620, 496]},
+      {"position": "far_center", "shape": "octagon", "box": [892, 383, 1028, 478]},
+      {"position": "right_mid", "shape": "octagon", "box": [1301, 354, 1367, 496]},
+      {"position": "right_near", "shape": "octagon", "box": [1506, 293, 1649, 533]}
+    ],
+    "range_saloon": [
+      {"position": "left_near", "shape": "perspective_rectangle", "box": [100, 205, 322, 603]},
+      {"position": "left_mid", "shape": "perspective_rectangle", "box": [440, 320, 549, 554]},
+      {"position": "left_far", "shape": "perspective_rectangle", "box": [615, 376, 671, 527]},
+      {"position": "right_far", "shape": "perspective_rectangle", "box": [1251, 375, 1308, 528]},
+      {"position": "right_mid", "shape": "perspective_rectangle", "box": [1376, 325, 1488, 555]},
+      {"position": "right_near", "shape": "perspective_rectangle", "box": [1600, 205, 1822, 603]}
+    ],
+    "range_mine": [
+      {"position": "left_near", "shape": "perspective_rectangle", "box": [113, 290, 267, 551]},
+      {"position": "left_mid", "shape": "rectangle", "box": [812, 388, 867, 476]},
+      {"position": "far_center", "shape": "rectangle", "box": [966, 415, 1003, 471]},
+      {"position": "right_mid", "shape": "rectangle", "box": [1105, 388, 1161, 476]},
+      {"position": "right_near", "shape": "perspective_rectangle", "box": [1653, 296, 1799, 552]}
+    ],
+    "range_carnival": [
+      {"position": "alcove_1", "shape": "arch", "box": [530, 423, 636, 580]},
+      {"position": "alcove_2", "shape": "arch", "box": [679, 422, 791, 580]},
+      {"position": "alcove_3", "shape": "arch", "box": [827, 423, 936, 577]},
+      {"position": "alcove_4", "shape": "arch", "box": [979, 423, 1088, 578]},
+      {"position": "alcove_5", "shape": "arch", "box": [1129, 422, 1239, 580]},
+      {"position": "alcove_6", "shape": "arch", "box": [1276, 422, 1390, 580]}
+    ],
+    "range_vault": [
+      {"position": "left_near", "shape": "octagon", "box": [200, 293, 305, 492]},
+      {"position": "left_mid", "shape": "octagon", "box": [492, 357, 547, 473]},
+      {"position": "far_center", "shape": "octagon", "box": [891, 340, 1030, 472]},
+      {"position": "right_mid", "shape": "octagon", "box": [1368, 356, 1422, 473]},
+      {"position": "right_near", "shape": "octagon", "box": [1613, 293, 1719, 491]}
+    ]
+  }
+}

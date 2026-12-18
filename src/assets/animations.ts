@@ -7,7 +7,7 @@ export interface AnimClip {
   loop: boolean;
 }
 
-/** Frame-count contracts matching Lovable animation guidance. */
+/** Liczba klatek per klip. */
 export const ANIM_CLIPS: Record<AnimName, AnimClip> = {
   idle: { name: 'idle', frames: 5, fps: 8, loop: true },
   peek: { name: 'peek', frames: 4, fps: 10, loop: false },
@@ -30,7 +30,7 @@ export interface AtlasFrameRef {
   frame: string;
 }
 
-/** Maps logical sprite keys → atlas frames. Swap when Lovable PNGs arrive. */
+/** Klucz sprite'a → klatka atlasu. */
 export const ATLAS_MAP: Record<string, AtlasFrameRef> = {
   'hero/cole': { atlas: 'heroes', frame: 'cole_idle_0' },
   'enemy/grunt': { atlas: 'enemies', frame: 'grunt_idle_0' },

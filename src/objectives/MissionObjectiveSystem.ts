@@ -4,6 +4,8 @@ import type { EnemySpawner } from '../enemies/EnemySpawner';
 export class MissionObjectiveSystem {
   hostageSafe = true;
   defenseHold = true;
+  /** Range exam: first prop hit warns, second fails. */
+  propStrikes = 0;
 
   constructor(private config: MissionConfig) {}
 
@@ -25,20 +27,24 @@ export class MissionObjectiveSystem {
         return 'SHOOTER ADVANCE — push and clear';
       case 'range': {
         const hostiles = spawner.alive().filter((e) => e.archetype !== 'decoy').length;
-        return `RANGE EXAM — aliens left ${hostiles} · do NOT shoot civilians`;
+        const camp = this.config.campaign;
+        const hall =
+          camp != null
+            ? `HALL ${camp.index + 1}/${camp.total} · ${camp.hallName.toUpperCase()}`
+            : 'RANGE EXAM';
+        return `${hall} — aliens ${hostiles}`;
       }
       default:
         return 'OBJECTIVE';
     }
   }
 
-  checkFail(spawner: EnemySpawner): string | null {
+  checkFail(_spawner: EnemySpawner): string | null {
     if (this.config.missionType === 'hostage' && !this.hostageSafe) return 'Hostage eliminated';
-    if (this.config.missionType === 'range' && !this.hostageSafe) return 'Innocent target hit';
+    if (this.config.missionType === 'range' && !this.hostageSafe) return 'Bystander prop hit';
     if (this.config.missionType === 'priority') {
       // fail if bomber priority fires too many times — handled elsewhere
     }
-    void spawner;
     return null;
   }
 }

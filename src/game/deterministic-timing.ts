@@ -23,7 +23,8 @@ export function peekDelaySec(kind: PeekKind, timingKey: number, rangeTarget: boo
   const u = unit(timingKey ^ kindSalt(kind));
   switch (kind) {
     case 'initial':
-      return rangeTarget ? 1.1 + u * 1.2 : 1.6 + u * 1.8;
+      // Wider spread so wave peeks don't all rise looking like one stack
+      return rangeTarget ? 0.35 + u * 0.9 : 1.6 + u * 1.8;
     case 'afterFire':
       return rangeTarget ? 2.4 + u * 1.6 : 1.2 + u * 1.0;
     case 'afterHit':

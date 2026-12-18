@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+node_modules
+dist
+.pids
+*.log
+scripts
+README.md
+DEPLOY-CETI.md

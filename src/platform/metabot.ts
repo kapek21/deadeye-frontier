@@ -32,7 +32,7 @@ function trustedOrigins(): string[] {
   const raw = (import.meta.env.VITE_TRUSTED_ORIGINS as string | undefined)?.trim();
   if (raw) return raw.split(',').map((s) => s.trim()).filter(Boolean);
   if (import.meta.env.PROD) return ['https://studio.metabot.pl'];
-  return ['*'];
+  return [];
 }
 
 export class MetabotBridge {
@@ -84,13 +84,12 @@ export class MetabotBridge {
 
     const payload = {
       final_score: Math.max(0, Math.round(score)),
-      max_tier: Math.max(0, Math.round(meta.maxCombo)),
-      merges_count: Math.max(0, Math.round(meta.kills)),
+      max_combo: Math.max(0, Math.round(meta.maxCombo)),
+      kills: Math.max(0, Math.round(meta.kills)),
       shots_count: Math.max(0, Math.round(meta.shotsFired)),
-      bombs_used: Math.max(0, Math.round(meta.civiliansSaved)),
+      civilians_saved: Math.max(0, Math.round(meta.civiliansSaved)),
       duration_ms: Math.max(0, Math.round(meta.durationMs)),
       reason: meta.won ? ('win' as const) : ('game_over' as const),
-      civilians_saved: meta.civiliansSaved,
     };
 
     this.send('ROUND_FINISHED', payload);

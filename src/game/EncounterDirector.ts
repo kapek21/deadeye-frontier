@@ -27,9 +27,11 @@ export class EncounterDirector {
     const wave = this.config.waves[waveIndex];
     if (!wave) return;
     const delay = wave.delayMs ?? 0;
+    // Range halls: wider stagger so peeks don't feel simultaneous / stacked in one frame
+    const stagger = this.config.missionType === 'range' ? 520 : 120;
     wave.enemies.forEach((enemy, i) => {
       this.queue.push({
-        at: nowMs + delay + i * 120,
+        at: nowMs + delay + i * stagger,
         req: { waveId: wave.id, waveIndex, enemy, spawnIndex: i },
       });
     });

@@ -1,8 +1,26 @@
+import 'pixi.js/unsafe-eval';
 import { Application } from 'pixi.js';
 import type { MissionConfig, ScoreBreakdown } from '../types/game';
 import { SniperDioramaMode } from '../modes/SniperDioramaMode';
 import { ShooterAdvanceMode } from '../modes/ShooterAdvanceMode';
 import { ProgressionSystem } from '../meta/systems';
+
+async function waitForHostSize(host: HTMLElement): Promise<void> {
+  for (let i = 0; i < 45; i++) {
+    if (host.clientWidth > 8 && host.clientHeight > 8) return;
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  }
+}
+
+function isCoarsePointer(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.matchMedia('(pointer: coarse)').matches) return true;
+  } catch {
+    /* happy-dom / jsdom */
+  }
+  return window.innerWidth <= 720;
+}
 
 export type ActiveMode = SniperDioramaMode | ShooterAdvanceMode;
 
@@ -25,12 +43,16 @@ export class GameRuntime {
     }
 
     const app = new Application();
+    await waitForHostSize(canvasParent);
+    const coarse = isCoarsePointer();
     await app.init({
       resizeTo: canvasParent,
       background: '#1a1510',
-      antialias: true,
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      antialias: !coarse,
+      resolution: Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2),
       autoDensity: true,
+      preference: 'webgl',
+      hello: false,
     });
     canvasParent.appendChild(app.canvas);
     app.canvas.style.display = 'block';

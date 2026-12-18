@@ -1,4 +1,10 @@
-export type PlatformMode = 'standalone' | 'metabot';
+export type PlatformMode = 'bos' | 'standalone' | 'metabot';
+
+export interface LaunchError {
+  code: string;
+  title: string;
+  message: string;
+}
 
 export interface RunMeta {
   won: boolean;

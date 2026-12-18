@@ -1,9 +1,9 @@
-Deadeye Frontier: Wanted Legends — Pack 06 · Black Star Bureau training ranges
+Pack 06 — Black Star Bureau range exam
+Source: Lovable project e63f0399-4e1d-4f1d-a0a2-8f9b6ebb673d (deadeye-pack06.lovable.app)
 
-pack06/halls/      5 empty hall keyarts, 1920x900 JPG, one-point perspective, dark empty ports
-pack06/targets/alien/   hostile green xeno targets (peek + aim) — SHOOT
-pack06/targets/decoy/   innocent human settlers (peek + hands up) — DO NOT SHOOT
-pack06/ref/        numbered port overlay guide (dev only)
+pack06/halls/      5 empty hall keyarts, 1920x900 JPG (dark sprite-ready ports)
+pack06/targets/alien/   xeno_outlaw + xeno_brute (peek + aim) — SHOOT
+pack06/targets/decoy/   prop_jug / prop_balloon / prop_bottle / prop_can (peek + aim) — DO NOT SHOOT
+pack06/ref/        port_layouts.json + numbered port overlay guides
 
-Targets: 512x768 transparent PNG, base near bottom, facing camera,
-soft contact shadow at the port lip, designed to sit INSIDE a dark port frame.
+Port coordinates in game: src/environment/RangeHalls.ts (from port_layouts.json, saloon interiors remeasured).

@@ -23,6 +23,7 @@ import { touchBridge } from '../player/TouchBridge';
 import { rankLabel } from '../data/meta';
 import type { ProgressionSystem } from '../meta/systems';
 import { recoilKick } from '../game/deterministic-timing';
+import { getPlatform } from '../platform';
 
 export interface ModeCallbacks {
   onResults: (results: ScoreBreakdown, failed?: string) => void;
@@ -63,7 +64,12 @@ export class SniperDioramaMode {
   private shotsFired = 0;
   private damageKicks = 0;
   private running = false;
+  private fireGated = false;
   private unbind: Array<() => void> = [];
+  /** Close gallery (range) — no sniper zoom / parallax split. */
+  private get isRange(): boolean {
+    return this.config.missionType === 'range';
+  }
 
   constructor(
     private app: Application,
@@ -83,6 +89,8 @@ export class SniperDioramaMode {
     this.hud = new HudController(app.screen.width);
     this.aim.stability = this.hero.aimStability;
     this.scope.enterSpeed = this.hero.scopeSpeed;
+    // Far diorama: sniper glass. Range halls: peeks are already close — no zoom.
+    this.scope.adsZoom = this.isRange ? 1 : 2.55;
     this.powers.cooldownMul = this.hero.powerCooldownMul;
   }
 
@@ -99,7 +107,14 @@ export class SniperDioramaMode {
     this.vfx.clear();
 
     this.world = new Container();
-    this.world.addChild(this.layers.far, this.layers.mid, this.spawner.root, this.layers.near, this.layers.covers);
+    // Keyart → peeks → port lips/frames (covers) → near rail — peeks sit IN the holes, not on wallpaper
+    this.world.addChild(
+      this.layers.far,
+      this.layers.mid,
+      this.spawner.root,
+      this.layers.covers,
+      this.layers.near,
+    );
     this.world.addChild(this.destructibles.root, this.hazards.root, this.cover.root);
     this.telegraphLayer.removeChildren();
     this.world.addChild(this.telegraphLayer);
@@ -107,6 +122,7 @@ export class SniperDioramaMode {
     this.app.stage.addChild(this.vfx.root);
     this.app.stage.addChild(this.crosshair);
     this.app.stage.addChild(this.hud.root);
+    this.hud.resize(w, h);
     this.mountHeroPortrait();
     audio.ui();
     this.kickX = 0;
@@ -125,6 +141,8 @@ export class SniperDioramaMode {
     this.shotsFired = 0;
     this.damageKicks = 0;
     this.running = true;
+    this.fireGated = false;
+    this.objectives.propStrikes = 0;
 
     this.bindInput();
     this.loop.sm.on((e) => {
@@ -190,6 +208,7 @@ export class SniperDioramaMode {
   }
 
   private tick = (): void => {
+    this.hud.resize(this.app.screen.width, this.app.screen.height);
     if (!this.running || !this.loop.sm.isActive) {
       this.syncHud();
       return;
@@ -215,8 +234,8 @@ export class SniperDioramaMode {
       this.wasScoped = this.scope.scoped;
     }
 
-    // Touch: hold SCOPE = aim through glass; FIRE while held = shoot
-    if (touchBridge.scopeHeld) {
+    // Touch: far diorama = hold SCOPE then FIRE; range = tap FIRE at crosshair
+    if (!this.isRange && touchBridge.scopeHeld) {
       if (!this.scope.scoped) this.scope.setScoped(true);
       this.touchScopeActive = true;
       this.holdAimActive = true;
@@ -231,8 +250,8 @@ export class SniperDioramaMode {
     }
     if (touchBridge.firePressed) {
       touchBridge.firePressed = false;
-      if (this.scope.readyToFire) this.commitShot();
-      else this.loop.sm.toast('Hold AIM, then FIRE');
+      if (this.isRange || this.scope.readyToFire) this.commitShot();
+      else if (!this.isRange) this.loop.sm.toast('Hold AIM, then FIRE');
     }
     if (touchBridge.consumeReload()) {
       this.weapon.startReload();
@@ -284,18 +303,20 @@ export class SniperDioramaMode {
 
     this.drawTelegraphs();
 
-    // Camera: light parallax only when NOT scoped (scoped must stay locked to aim)
+    // Camera: sniper zoom only for FAR diorama. Range halls stay 1:1 (close peeks).
     const W = this.app.screen.width;
     const H = this.app.screen.height;
     const z = this.scope.zoom;
+    const useSniperCam = this.scope.scoped && !this.isRange && this.scope.adsZoom > 1.2;
 
-    if (this.scope.scoped) {
+    if (useSniperCam) {
       this.layers.far.x = 0;
       this.layers.mid.x = 0;
       this.layers.near.x = 0;
       this.layers.far.y = 0;
       this.layers.mid.y = 0;
       this.layers.covers.x = 0;
+      this.layers.covers.y = 0;
       this.spawner.root.x = 0;
       this.spawner.root.y = 0;
       this.destructibles.root.x = 0;
@@ -306,6 +327,31 @@ export class SniperDioramaMode {
       this.world.y = H / 2 - this.aim.aimY * H * z + this.kickY * 0.55;
       this.crosshair.visible = false;
       if (this.heroPortrait) this.heroPortrait.visible = false;
+    } else if (this.isRange) {
+      // Lock all layers together — no parallax split (that floated peeks over the wallpaper)
+      this.layers.far.x = 0;
+      this.layers.mid.x = 0;
+      this.layers.near.x = 0;
+      this.layers.far.y = 0;
+      this.layers.mid.y = 0;
+      this.layers.covers.x = 0;
+      this.layers.covers.y = 0;
+      this.spawner.root.x = 0;
+      this.spawner.root.y = 0;
+      this.destructibles.root.x = 0;
+      this.destructibles.root.y = 0;
+      this.world.scale.set(1);
+      this.world.x = this.kickX * 0.2;
+      this.world.y = this.kickY * 0.2;
+      this.crosshair.visible = true;
+      this.crosshair.alpha = 0.95;
+      this.crosshair.scale.set(1);
+      this.crosshair.x = this.aim.x * W;
+      this.crosshair.y = this.aim.y * H;
+      if (this.heroPortrait) {
+        this.heroPortrait.visible = true;
+        this.heroPortrait.alpha = 0.85;
+      }
     } else {
       const ox = (this.aim.aimX - 0.5) * -18 + this.kickX;
       const oy = (this.aim.aimY - 0.5) * -12 + this.kickY;
@@ -346,6 +392,8 @@ export class SniperDioramaMode {
 
   private drawTelegraphs(): void {
     this.telegraphLayer.removeChildren();
+    // Range halls: no brass/yellow aim rings — they read as fake “windows” on the keyart.
+    if (this.isRange) return;
     for (const e of this.spawner.alive()) {
       if (e.state !== 'aim' && e.state !== 'fire') continue;
       if (!e.view.visible) continue;
@@ -362,13 +410,13 @@ export class SniperDioramaMode {
   }
 
   private updateScopeOverlay(): void {
-    if (this.scope.scoped) {
+    if (this.scope.scoped && !this.isRange && this.scope.adsZoom > 1.2) {
       if (!this.scopeOverlay) {
         this.scopeOverlay = drawScopeOverlay(this.app.screen.width, this.app.screen.height);
         this.app.stage.addChildAt(this.scopeOverlay, this.app.stage.getChildIndex(this.crosshair));
       }
       this.scopeOverlay.visible = true;
-      const progress = Math.min(1, (this.scope.zoom - 1) / (this.scope.adsZoom - 1));
+      const progress = Math.min(1, (this.scope.zoom - 1) / Math.max(0.01, this.scope.adsZoom - 1));
       this.scopeOverlay.alpha = 0.35 + progress * 0.65;
     } else if (this.scopeOverlay) {
       this.scopeOverlay.visible = false;
@@ -402,13 +450,19 @@ export class SniperDioramaMode {
 
     const onDown = (ev: PointerEvent) => {
       if (ev.button === 0) {
+        // Range gallery: click-to-shoot at crosshair (no ADS zoom — targets are close)
+        if (this.isRange) {
+          this.commitShot();
+          ev.preventDefault();
+          return;
+        }
         // Already scoped with Space/RMB → LMB fires (FPS-style)
         if (this.scope.scoped && this.holdAimFrom !== 'pointer') {
           if (this.scope.readyToFire) this.commitShot();
           ev.preventDefault();
           return;
         }
-        // Western Sniper one-hand: hold LMB to zoom, release to fire
+        // Far diorama / Western Sniper: hold LMB to zoom, release to fire
         beginHoldAim('pointer');
         try {
           view.setPointerCapture(ev.pointerId);
@@ -417,14 +471,15 @@ export class SniperDioramaMode {
         }
         ev.preventDefault();
       }
-      // RMB = hold scope only (fine aim + LMB click to shoot)
-      if (ev.button === 2 || ev.button === 1) {
+      // RMB = hold scope only (fine aim + LMB click to shoot) — skip on range
+      if ((ev.button === 2 || ev.button === 1) && !this.isRange) {
         beginHoldAim('space');
         ev.preventDefault();
       }
     };
 
     const onUp = (ev: PointerEvent) => {
+      if (this.isRange) return;
       if (ev.button === 0) {
         endHoldAim('pointer', true);
       }
@@ -457,15 +512,15 @@ export class SniperDioramaMode {
         audio.setMuted(!audio.muted);
         this.loop.sm.toast(audio.muted ? 'Muted' : 'Sound on');
       }
-      // Space = hold scope; LMB clicks to fire while held
-      if (ev.code === 'Space') {
+      // Space = hold scope (far diorama only); range is click-to-shoot
+      if (ev.code === 'Space' && !this.isRange) {
         ev.preventDefault();
         beginHoldAim('space');
       }
     };
 
     const onKeyUp = (ev: KeyboardEvent) => {
-      if (ev.code === 'Space') {
+      if (ev.code === 'Space' && !this.isRange) {
         ev.preventDefault();
         endHoldAim('space', false);
       }
@@ -489,12 +544,17 @@ export class SniperDioramaMode {
     );
   }
 
+  setFireGate(allow: boolean): void {
+    this.fireGated = !allow;
+  }
+
   /** Fire at current aim. Call while scoped (after hold). */
   private commitShot(): void {
     this.fire();
   }
 
   private fire(): void {
+    if (this.fireGated) return;
     if (!this.loop.sm.isActive) return;
     if (!this.weapon.tryFire()) {
       if (this.weapon.ammo <= 0) audio.empty();
@@ -512,11 +572,13 @@ export class SniperDioramaMode {
     const h = this.app.screen.height;
     const ax = this.aim.aimX * w;
     const ay = this.aim.aimY * h;
+    getPlatform().recordMove('shot', { x: this.aim.aimX, y: this.aim.aimY });
     // Muzzle flash at reticle: center when scoped, cursor when somehow not
     const screenAx = this.scope.scoped ? w / 2 : this.aim.x * w;
     const screenAy = this.scope.scoped ? h / 2 : this.aim.y * h;
     const pierce = this.weapon.consumePierce() || this.weapon.piercing;
-    const noScope = !this.scope.scoped || this.scope.zoom < 1.45;
+    // Range has no ADS — don't punish hipfire scoring
+    const noScope = this.isRange ? false : !this.scope.scoped || this.scope.zoom < 1.45;
     this.vfx.play('muzzle', screenAx, screenAy, 0.55);
     this.vfx.play('smoke', screenAx + 8, screenAy - 6, 0.4);
 
@@ -567,14 +629,19 @@ export class SniperDioramaMode {
       }
       if (!test.hit) continue;
 
-      // Training range: shooting an innocent decoy fails the exam
+      // Training range: first prop = warning, second prop fails the exam
       if (e.archetype === 'decoy') {
-        this.objectives.hostageSafe = false;
+        this.objectives.propStrikes += 1;
         e.applyDamage(99, false, false);
         this.vfx.play('hit', e.view.x, e.view.y - 30, 0.7);
         audio.damage();
-        this.loop.sm.toast('INNOCENT HIT — exam failed');
-        this.loop.sm.fail('Innocent settler hit — Black Star fails you');
+        if (this.objectives.propStrikes < 2) {
+          this.loop.sm.toast('PROP HIT — warning! One more ends the exam');
+          return;
+        }
+        this.objectives.hostageSafe = false;
+        this.loop.sm.toast('PROP HIT — exam failed');
+        this.loop.sm.fail('Bystander prop hit — Black Star fails you');
         return;
       }
 
@@ -608,13 +675,11 @@ export class SniperDioramaMode {
 
     if (this.spawner.allCleared(this.config)) {
       const moreWaves = this.loop.sm.waveIndex + 1 < this.config.waves.length;
-      // Range exams: despawn leftover innocents so the next wave can start
+      // Range exams: clear the hall before next wave so ports don't double-stack
       if (this.config.missionType === 'range') {
-        for (const e of this.spawner.alive()) {
-          if (e.archetype === 'decoy') {
-            e.alive = false;
-            e.view.visible = false;
-          }
+        for (const e of this.spawner.enemies) {
+          e.alive = false;
+          e.view.visible = false;
         }
         if (moreWaves) this.loop.sm.advanceWave();
         else this.loop.sm.clear(this.elapsed);
